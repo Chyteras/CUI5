@@ -1534,6 +1534,10 @@ ACOL.Progress = (() => {
 
 /* ============================================================
  * 0034-JS · Router 路由
+ * ------------------------------------------------------------
+ * nav(id, cb, opts)
+ *   opts.instant = true 时不等待 PAGE_NAV_DELAY，下一帧立即切换；
+ *   读条仍会启动/收尾（可见进度条不消失）。
  * ============================================================ */
 ACOL.Router = (() => {
   const CFG = ACOL.Config;
@@ -1569,9 +1573,11 @@ ACOL.Router = (() => {
     fire(enterHooks, id);
   }
 
-  function nav(id, cb) {
+  function nav(id, cb, opts) {
     if (PAGES.indexOf(id) < 0) return;
     if (navigating) return;
+
+    const instant = !!(opts && opts.instant);
 
     if (current === id) {
       if (cb) { cb(); return; }
@@ -1581,6 +1587,17 @@ ACOL.Router = (() => {
 
     navigating = true;
     const tk = Progress.start();
+
+    if (instant) {
+      /* 零延迟：读条照常出现，页面下一帧就切过去 */
+      requestAnimationFrame(() => {
+        go(id);
+        navigating = false;
+        if (cb) { try { cb(); } catch (e) {} }
+        Progress.finish(tk);
+      });
+      return;
+    }
 
     setTimeout(() => {
       Progress.finish(tk);
@@ -1718,6 +1735,9 @@ ACOL.Pages = ACOL.Pages || {};
 
 /* ============================================================
  * 0037-JS · Page01 用户选择
+ * ------------------------------------------------------------
+ * 自动登录入口：倒计时结束后 P05.start(acc, { instant: true })，让 01→05
+ * 与 05→目标系统 都不经过 PAGE_NAV_DELAY。
  * ============================================================ */
 ACOL.Pages.P01 = (() => {
   const CFG = ACOL.Config;
@@ -1885,6 +1905,7 @@ ACOL.Pages.P01 = (() => {
 
         const a = Accounts.findById(acc.id);
         if (a && Router.getCurrent() === 'page01' && !Router.isNavigating()) {
+          /* 自动登录：01 → 05 → 目标系统*/
           ACOL.Pages.P05.start(a);
         }
       }
@@ -2074,6 +2095,12 @@ ACOL.Pages.P04 = (() => {
 
 /* ============================================================
  * 0040-JS · Page05 系统选择
+ * ------------------------------------------------------------
+ * start(acc, opts)
+ *   opts.instant = true 时进入「自动登录链路」：
+ *   · 01 → 05 立即切换（Router.nav 的 instant 分支）
+ *   · 05 → 目标系统直接跳转，不做 P05 倒计时
+ *   读条通过 Progress 正常显示。
  * ============================================================ */
 ACOL.Pages.P05 = (() => {
   const CFG = ACOL.Config;
@@ -2089,6 +2116,7 @@ ACOL.Pages.P05 = (() => {
   let busy = false;
   let pending = null;
   let autoBlocked = false;
+  let instantFlow = false;   /* 本次链路是否零延迟（自动登录） */
 
   function init() {
     const box = U.$('p05Choices');
@@ -2118,11 +2146,14 @@ ACOL.Pages.P05 = (() => {
     if (c) c.textContent = txt;
   }
 
-  function start(acc) {
+  function start(acc, opts) {
     stopTimer();
     if (token !== null) { Progress.cancel(token); token = null; }
     busy = false;
     pending = null;
+
+    /* 记录本次链路是否零延迟 */
+    instantFlow = !!(opts && opts.instant);
 
     ACOL.Pages.P01.cancelAutoLogin();
     Accounts.setLastUser(acc.name);
@@ -2141,7 +2172,14 @@ ACOL.Pages.P05 = (() => {
     const target = (Settings.s.autoEnter === 'CUI4') ? 'CUI4' : 'CUI5-OS';
     markChoice(target);
 
-    Router.nav('page05', () => beginCountdown(target));
+    if (instantFlow) {
+      /* 自动登录：01 → 05 立即切换，随后直接进入目标系统 */
+      Router.nav('page05', () => {
+        requestAnimationFrame(() => enter(target));
+      }, { instant: true });
+    } else {
+      Router.nav('page05', () => beginCountdown(target));
+    }
   }
 
   function beginCountdown(target) {
@@ -2217,6 +2255,17 @@ ACOL.Pages.P05 = (() => {
     const file = target === 'CUI4' ? 'CUI4.html' : 'CUI5-OS.html';
 
     setCount('正在启动 ' + target + ' …');
+
+    /* 自动登录链路：05 → 目标系统零延迟，读条推到可见位置后立刻跳转 */
+    if (instantFlow) {
+      const tk = Progress.start();
+      Progress.tick(tk, 82);
+      setTimeout(() => {
+        try { location.href = file; } catch (e) {}
+      }, 0);
+      return;
+    }
+
     const tk = Progress.start();
 
     setTimeout(() => {
@@ -2574,6 +2623,14 @@ ACOL.Gesture = (() => {
     SettingsPanel.show();
   }
 
+/* ★ 新增：右键打开内置设置 */
+  function initContextMenu() {
+    document.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      openPanel();
+    });
+  }
+
   function initTouch() {
     document.addEventListener('touchstart', e => {
       if (e.touches.length === 2) {
@@ -2647,6 +2704,7 @@ ACOL.Gesture = (() => {
     initTouch();
     initWheel();
     initKeys();
+    initContextMenu();   /* ★ 新增 */
   }
 
   return { init };

@@ -599,6 +599,39 @@
             transition: transform 0.1s;
         }
         .search-confirm-btn:active { transform: scale(0.96); }
+
+        /* ============ 切换 CUI5 版本按钮 ============ */
+        .switch-version-btn {
+            margin-top: calc(2rem * var(--content-scale));
+            padding: calc(0.6rem * var(--content-scale)) calc(1.8rem * var(--content-scale));
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--card-glass);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 64px;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: calc(0.92rem * var(--content-scale));
+            letter-spacing: 1px;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
+            animation: fadeUp 0.6s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .switch-version-btn i { font-size: 0.9em; }
+        .switch-version-btn:hover {
+            color: var(--tabs-active);
+            border-color: var(--tabs-active);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 22px rgba(74, 111, 165, 0.2);
+        }
+        .switch-version-btn:active { transform: scale(0.96); }
+        /* AI 调度模式下隐藏（与搜索框保持一致） */
+        .main-content.ai-mode .switch-version-btn { display: none; }
         .history-panel {
             position: absolute;
             top: 100%;
@@ -2428,6 +2461,10 @@
                 </div>
                 <div class="history-panel" id="historyPanel"></div>
             </div>
+            <div class="switch-version-btn" id="switchVersionBtn" role="button" tabindex="0" title="切换至 CUI5-OS">
+                <i class="fas fa-right-left"></i> 切换至 CUI5-OS
+            </div>
+        </div>            </div>
         </div>
 
         <div class="layout-right" id="layoutRight">
@@ -3203,6 +3240,10 @@
             const tempTextSpan = document.getElementById('tempText');
             const searchInput = document.getElementById('searchInput');
             const searchConfirmBtn = document.getElementById('searchConfirmBtn');
+            const switchVersionBtn = document.getElementById('switchVersionBtn');
+            switchVersionBtn.addEventListener('click', function() {
+                window.location.href = './4to5.html';
+            });
             const historyPanel = document.getElementById('historyPanel');
             const settingsTrigger = document.getElementById('settingsTrigger');
             const settingsPanel = document.getElementById('settingsPanel');

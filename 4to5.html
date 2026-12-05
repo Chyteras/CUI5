@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<title>Acol · Account Control 0.02v · CUI5-OS</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+@font-face{
+  font-family:'TFont';
+  src:url('TFont.ttf') format('truetype');
+  font-weight:400;font-style:normal;font-display:swap;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#05070d;--panel:#0b0f17;--panel2:#0f141e;--hdr:#131926;
+  --acc:#6e9eff;--acc-d:#3d5f9e;--txt:#e6edf9;--sub:#7c8ca6;
+  --bd:#1b2331;--bd-2:#27334a;--err:#ff6b6b;--ok:#5ddc8f;
+}
+html,body{
+  width:100%;height:100%;overflow:hidden;color:var(--txt);
+  font-family:'TFont','Segoe UI','Microsoft YaHei',sans-serif;
+  user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none;
+}
+body{
+  background:
+    radial-gradient(circle at 16% 10%,rgba(74,111,165,.22),transparent 55%),
+    radial-gradient(circle at 84% 90%,rgba(110,158,255,.12),transparent 58%),
+    var(--bg);
+}
+button{font-family:inherit;border:none;background:none;color:inherit;cursor:pointer;border-radius:0}
+
+#bootLayer{
+  position:fixed;inset:0;z-index:9000;background:#000;
+  display:none;align-items:center;justify-content:center;
+  opacity:1;transition:opacity .6s ease;
+}
+#bootLayer.show{display:flex}
+#bootLayer.fade{opacity:0}
+#bootVideo{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:contain;background:#000;display:none;
+}
+.boot-fallback{
+  position:relative;display:none;flex-direction:column;align-items:flex-start;gap:1em;
+  padding:2.2em 2.6em;border:1px solid var(--bd-2);
+  border-left:3px solid var(--acc);background:rgba(11,15,23,.85);
+}
+.boot-fallback.show{display:flex}
+.boot-brand{
+  font-size:clamp(2.8rem,6.4vw,5.4rem);font-weight:800;letter-spacing:.2em;line-height:1;
+  background:linear-gradient(135deg,#ffffff,#b9cfff 55%,#6e9eff);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:fadeUp .9s ease;
+}
+.boot-sub{
+  font-size:.78rem;letter-spacing:.42em;text-transform:uppercase;color:#6d7f99;
+  animation:fadeUp .9s .15s both;
+}
+.boot-log{
+  margin-top:.9em;font-family:'Consolas','Courier New',monospace;
+  font-size:.78rem;line-height:2.05;color:#4f6484;
+  min-height:6.4em;text-align:left;min-width:19em;
+  border-top:1px solid var(--bd);padding-top:.9em;
+}
+.boot-line{animation:fadeUp .34s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+#acolStage{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:2vh 1.5vw;z-index:10;
+}
+#acolWindow{
+  position:relative;width:min(97vw, calc(96vh * 16 / 9));aspect-ratio:16/9;
+  font-size:16px;background:var(--panel);border:1px solid var(--bd-2);
+  box-shadow:0 2em 5em rgba(0,0,0,.75);overflow:hidden;
+  transition:font-size .28s cubic-bezier(.23,1,.32,1);will-change:font-size;
+}
+#acolWindow::before{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:90;opacity:.55;
+  background:
+    linear-gradient(var(--acc),var(--acc)) left  top    / 20px 2px no-repeat,
+    linear-gradient(var(--acc),var(--acc)) left  top    / 2px 20px no-repeat,
+    linear-gradient(var(--acc),var(--acc)) right top    / 20px 2px no-repeat,
+    linear-gradient(var(--acc),var(--acc)) right top    / 2px 20px no-repeat,
+    linear-gradient(var(--acc),var(--acc)) left  bottom / 20px 2px no-repeat,
+    linear-gradient(var(--acc),var(--acc)) left  bottom / 2px 20px no-repeat,
+    linear-gradient(var(--acc),var(--acc)) right bottom / 20px 2px no-repeat,
+    linear-gradient(var(--acc),var(--acc)) right bottom / 2px 20px no-repeat;
+}
+#topBar{
+  position:absolute;left:0;right:0;top:0;height:3px;z-index:95;
+  pointer-events:none;opacity:0;transition:opacity .25s ease;
+}
+#topBar.show{opacity:1}
+#topBarIn{
+  height:100%;width:0%;
+  background:linear-gradient(90deg,#3d5f9e,#6e9eff 55%,#b9d2ff);
+  box-shadow:0 0 12px rgba(110,158,255,.85);
+  transition:width .16s linear;
+}
+.page{
+  position:absolute;inset:0;display:none;flex-direction:column;
+  padding:2.1em 2.4em 1.5em;opacity:0;
+}
+.page.active{display:flex;animation:pageIn .3s cubic-bezier(.23,1,.32,1) forwards}
+@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.acol-version{
+  position:absolute;left:2.4em;bottom:.75em;font-size:.64em;letter-spacing:.2em;
+  color:rgba(124,140,166,.55);pointer-events:none;z-index:40;
+  font-family:'Consolas',monospace;text-transform:uppercase;
+}
+.split{flex:1;display:grid;grid-template-columns:15.5em 1fr;gap:2.2em;min-height:0}
+.split-side{
+  display:flex;flex-direction:column;justify-content:center;
+  border-right:1px solid var(--bd);padding-right:1.9em;min-height:0;
+}
+.split-main{display:flex;flex-direction:column;justify-content:center;min-height:0;gap:1.1em}
+
+.p05-title{
+  font-size:2.1em;font-weight:800;letter-spacing:.18em;line-height:1;
+  background:linear-gradient(135deg,#ffffff,#a9c5ff 60%,#6e9eff);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  margin:0;
+}
+.p05-sub{
+  margin-top:.9em;font-size:.66em;letter-spacing:.12em;
+  color:var(--sub);text-transform:uppercase;line-height:1.8;
+  max-width:16em;
+}
+.p05-tag{
+  margin-top:.8em;display:inline-flex;align-items:center;gap:.4em;
+  font-size:.6em;letter-spacing:.2em;color:var(--ok);
+  text-transform:uppercase;font-family:'Consolas',monospace;
+}
+.p05-tag::before{
+  content:'';width:.45em;height:.45em;background:var(--ok);
+  box-shadow:0 0 8px var(--ok);flex-shrink:0;
+}
+
+.p05-choices{display:flex;flex-direction:column;gap:.6em;width:100%}
+.p05-choice{
+  display:flex;align-items:center;gap:1em;width:100%;padding:.9em 1.1em;
+  border:1px solid var(--bd);border-left:3px solid var(--bd-2);
+  background:linear-gradient(90deg,rgba(255,255,255,.03),rgba(255,255,255,0) 70%);
+  color:var(--txt);text-align:left;cursor:pointer;
+  transition:border-color .18s,background .18s,transform .18s;
+}
+.p05-choice:hover{
+  border-color:var(--bd-2);border-left-color:var(--acc);
+  background:rgba(110,158,255,.06);transform:translateX(3px);
+}
+.p05-choice.on{
+  border-color:rgba(110,158,255,.4);border-left-color:var(--acc);
+  background:rgba(110,158,255,.1);
+}
+.p05-idx{
+  font-size:.64em;letter-spacing:.1em;color:#3d4b62;
+  font-family:'Consolas',monospace;flex-shrink:0;
+}
+.p05-choice.on .p05-idx{color:var(--acc)}
+.p05-ico{font-size:1.2em;color:var(--acc);flex-shrink:0;width:1.25em;text-align:center}
+.p05-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:.22em}
+.p05-txt b{font-size:.95em;font-weight:600;letter-spacing:.05em}
+.p05-txt em{
+  font-style:normal;font-size:.62em;letter-spacing:.14em;
+  color:#5b6b85;text-transform:uppercase;
+}
+.p05-go{
+  color:#2c3a52;font-size:.74em;flex-shrink:0;
+  transform:translateX(-.35em);transition:color .18s,transform .18s;
+}
+.p05-choice:hover .p05-go,.p05-choice.on .p05-go{
+  color:var(--acc);transform:translateX(0);
+}
+.p05-foot{
+  display:flex;align-items:center;justify-content:flex-end;
+  gap:1em;flex-wrap:wrap;padding-right:.4em;
+}
+.p05-count{
+  font-size:.66em;letter-spacing:.14em;color:var(--sub);
+  font-family:'Consolas',monospace;text-transform:uppercase;text-align:right;
+}
+
+@media (max-width:820px){
+  .split{grid-template-columns:12em 1fr;gap:1.5em}
+  .split-side{padding-right:1.3em}
+}
+@media (max-width:640px){
+  #acolWindow{width:99vw}
+  .page{padding:1.5em 1.2em 1.2em}
+  .acol-version{display:none}
+  .split{grid-template-columns:1fr;gap:.9em}
+  .split-side{
+    border-right:none;border-bottom:1px solid var(--bd);
+    padding-right:0;padding-bottom:.85em;
+    flex-direction:column;align-items:flex-start;gap:.35em;
+  }
+  .p05-title{font-size:1.45em}
+  .p05-sub{display:block;font-size:.56em;margin-top:.55em;letter-spacing:.09em;max-width:100%}
+  .p05-tag{display:inline-flex;font-size:.54em;margin-top:.55em}
+}
+</style>
+</head>
+<body>
+
+<div id="bootLayer">
+  <video id="bootVideo" muted playsinline></video>
+  <div class="boot-fallback" id="bootFallback">
+    <div class="boot-brand">ACOL</div>
+    <div class="boot-sub">Welcome Enter Account Control</div>
+    <div class="boot-log" id="bootLog"></div>
+  </div>
+</div>
+
+<div id="acolStage">
+  <div id="acolWindow">
+    <div id="topBar"><div id="topBarIn"></div></div>
+
+    <!-- 界面05：默认启动 CUI5-OS 版本 -->
+    <section class="page page-05 active" id="page05">
+      <div class="split">
+        <aside class="split-side">
+          <h2 class="p05-title">ACOL</h2>
+          <p class="p05-sub">WELCOME TO THE ACOL TRANSITION SWITCHER</p>
+          <span class="p05-tag">SWITCHING...</span>
+        </aside>
+        <div class="split-main">
+          <div class="p05-choices" id="p05Choices">
+            <button class="p05-choice on" data-v="CUI5-OS">
+              <span class="p05-idx">01</span>
+              <i class="fas fa-layer-group p05-ico"></i>
+              <span class="p05-txt">
+                <b>CUI5-OS</b>
+                <em>CUI5-OS轻量化操作系统</em>
+              </span>
+              <i class="fas fa-arrow-right p05-go"></i>
+            </button>
+            <button class="p05-choice" data-v="CUI4">
+              <span class="p05-idx">02</span>
+              <i class="fas fa-display p05-ico"></i>
+              <span class="p05-txt">
+                <b>CUI4</b>
+                <em>CUI4 旧浏览器首页</em>
+              </span>
+              <i class="fas fa-arrow-right p05-go"></i>
+            </button>
+          </div>
+          <div class="p05-foot">
+            <p class="p05-count" id="p05Count">3.0 秒后自动进入 CUI5-OS</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="acol-version">Account Control · 0.02v · CUI5-OS</div>
+  </div>
+</div>
+
+<script>
+window.ACOL = window.ACOL || {};
+
+ACOL.Config = {
+  VERSION: '0.02v',
+  VIDEO_SRC: 'AcolStart.mp4',
+  BOOT_HARD_TIMEOUT: 20000,
+  BOOT_VIDEO_WAIT: 3200,
+  BOOT_FALLBACK_STEP: 520,
+  PAGE_NAV_DELAY: 500,
+  P05_COUNTDOWN: 3,
+  AUTO_TARGET: 'CUI5-OS', /* 默认启动 CUI5-OS */
+  FONT_RATIO: 0.0104,
+  FONT_MIN: 10,
+  FONT_MAX: 22,
+  FONT_HARD_MAX: 26
+};
+
+ACOL.Runtime = { booted: false };
+
+ACOL.Utils = (() => {
+  const $ = id => document.getElementById(id);
+  const qsa = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+  return { $, qsa, clamp };
+})();
+
+ACOL.Progress = (() => {
+  const U = ACOL.Utils;
+  let timer = null, val = 0, token = 0;
+  const bar = () => U.$('topBar');
+  const inner = () => U.$('topBarIn');
+
+  function set(p) {
+    const n = inner(); if (!n) return;
+    val = Math.max(0, Math.min(100, p));
+    n.style.width = val + '%';
+  }
+  function show() { const b = bar(); if (b) b.classList.add('show'); }
+  function hide() {
+    const b = bar(); if (b) b.classList.remove('show');
+    setTimeout(() => { if (timer === null) set(0); }, 340);
+  }
+  function start() {
+    token++; const my = token;
+    clearInterval(timer); timer = null;
+    const n = inner();
+    if (n) n.style.transition = 'none';
+    set(0);
+    requestAnimationFrame(() => { if (n) n.style.transition = ''; });
+    show();
+    timer = setInterval(() => {
+      if (my !== token) return;
+      if (val < 90) set(val + (90 - val) * 0.12);
+    }, 90);
+    return my;
+  }
+  function tick(my, p) { if (my === undefined || my !== token) return; set(p); }
+  function finish(my) {
+    if (my !== undefined && my !== token) return;
+    token++; clearInterval(timer); timer = null; set(100);
+    setTimeout(() => { if (timer === null) hide(); }, 240);
+  }
+  function cancel(my) {
+    if (my !== undefined && my !== token) return;
+    token++; clearInterval(timer); timer = null; set(0); hide();
+  }
+  return { start, tick, finish, cancel, set, show, hide };
+})();
+
+ACOL.Boot = (() => {
+  const CFG = ACOL.Config;
+  const U = ACOL.Utils;
+  let finished = false, fallbackRan = false, onDone = null;
+  let checkTimer = null, hardTimer = null;
+
+  function log(text) {
+    const box = U.$('bootLog'); if (!box) return;
+    const line = document.createElement('div');
+    line.className = 'boot-line'; line.textContent = text;
+    box.appendChild(line);
+  }
+  function runFallback(done) {
+    const fb = U.$('bootFallback'); if (fb) fb.classList.add('show');
+    const lines = [
+      '> acol kernel initializing',
+      '> mounting account registry',
+      '> loading local session data',
+      '> account control ready'
+    ];
+    let i = 0;
+    const tick = () => {
+      if (i >= lines.length) { done(); return; }
+      log(lines[i++]); setTimeout(tick, CFG.BOOT_FALLBACK_STEP);
+    };
+    tick();
+  }
+  function finish() {
+    if (finished) return;
+    finished = true;
+    clearTimeout(checkTimer); clearTimeout(hardTimer);
+    ACOL.Runtime.booted = true;
+    const layer = U.$('bootLayer');
+    if (layer) {
+      layer.classList.add('fade');
+      setTimeout(() => {
+        layer.style.display = 'none';
+        if (onDone) onDone();
+      }, 620);
+    } else if (onDone) onDone();
+  }
+  function start(done) {
+    onDone = done; finished = false; fallbackRan = false;
+    ACOL.Runtime.booted = false;
+    const layer = U.$('bootLayer');
+    const vid = U.$('bootVideo');
+    if (!layer) { finish(); return; }
+    layer.style.display = 'flex';
+    layer.classList.add('show');
+    layer.classList.remove('fade');
+    const fallback = () => {
+      if (fallbackRan || finished) return;
+      fallbackRan = true; clearTimeout(checkTimer);
+      try { if (vid) { vid.pause(); vid.removeAttribute('src'); } } catch (e) {}
+      if (vid) vid.style.display = 'none';
+      runFallback(() => setTimeout(finish, 420));
+    };
+    if (!vid) { fallback(); return; }
+    vid.style.display = 'block';
+    vid.muted = true; vid.playsInline = true; vid.autoplay = true;
+    vid.src = CFG.VIDEO_SRC;
+    const pr = vid.play();
+    if (pr && typeof pr.catch === 'function') pr.catch(() => {});
+    vid.addEventListener('error', fallback, { once: true });
+    vid.addEventListener('ended', finish, { once: true });
+    checkTimer = setTimeout(() => {
+      if (vid.readyState < 2 && !fallbackRan) fallback();
+    }, CFG.BOOT_VIDEO_WAIT);
+    hardTimer = setTimeout(() => { if (!finished) finish(); }, CFG.BOOT_HARD_TIMEOUT);
+  }
+  return { start };
+})();
+
+ACOL.P05 = (() => {
+  const CFG = ACOL.Config;
+  const U = ACOL.Utils;
+  const Progress = ACOL.Progress;
+  let timer = null, token = null, busy = false, autoBlocked = false, selected = null;
+
+  function init() {
+    U.qsa('#p05Choices .p05-choice').forEach(btn => {
+      btn.addEventListener('click', () => onChoice(btn.dataset.v));
+    });
+  }
+  function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+  function markChoice(v) {
+    U.qsa('#p05Choices .p05-choice').forEach(b => {
+      b.classList.toggle('on', b.dataset.v === v);
+    });
+  }
+  function setCount(txt) {
+    const c = U.$('p05Count'); if (c) c.textContent = txt;
+  }
+  function start() {
+    stopTimer();
+    if (token !== null) { Progress.cancel(token); token = null; }
+    busy = false; autoBlocked = false;
+    selected = CFG.AUTO_TARGET;
+    markChoice(selected);
+    beginCountdown(selected);
+  }
+  function beginCountdown(target) {
+    stopTimer();
+    if (token !== null) { Progress.cancel(token); token = null; }
+    if (!ACOL.Runtime.booted || autoBlocked) {
+      setCount('已选择 ' + target + ' · 点击进入');
+      return;
+    }
+    const total = CFG.P05_COUNTDOWN * 1000;
+    let elapsed = 0;
+    token = Progress.start();
+    setCount((total / 1000).toFixed(1) + ' 秒后自动进入 ' + target);
+    timer = setInterval(() => {
+      elapsed += 100;
+      const left = Math.max(0, (total - elapsed) / 1000);
+      Progress.tick(token, Math.min(99, elapsed / total * 100));
+      setCount(left.toFixed(1) + ' 秒后自动进入 ' + target);
+      if (elapsed >= total) {
+        stopTimer();
+        enter(target);
+      }
+    }, 100);
+  }
+  function onChoice(v) {
+    if (busy) return;
+    autoBlocked = true;
+    if (selected === v) { enter(v); return; }
+    selected = v;
+    stopTimer();
+    if (token !== null) { Progress.cancel(token); token = null; }
+    markChoice(v);
+    setCount('已选择 ' + v + ' · 再次点击进入');
+  }
+  function enter(v) {
+    if (busy) return;
+    busy = true;
+    autoBlocked = true;
+    stopTimer();
+    if (token !== null) { Progress.cancel(token); token = null; }
+    const target = (v === 'CUI4') ? 'CUI4' : 'CUI5-OS';
+    const file = (target === 'CUI4') ? 'CUI4.html' : 'CUI5-OS.html';
+    setCount('正在启动 ' + target + ' …');
+    const tk = Progress.start();
+    setTimeout(() => {
+      Progress.finish(tk);
+      setTimeout(() => {
+        try { location.href = file; } catch (e) {}
+      }, 140);
+    }, CFG.PAGE_NAV_DELAY);
+  }
+  return { init, start, stop: stopTimer };
+})();
+
+ACOL.Fit = (() => {
+  const CFG = ACOL.Config;
+  const U = ACOL.Utils;
+  let raf = null;
+  function apply() {
+    const win = U.$('acolWindow'); if (!win) return;
+    const w = win.clientWidth || window.innerWidth || 1280;
+    const px = Math.min(CFG.FONT_HARD_MAX, U.clamp(w * CFG.FONT_RATIO, CFG.FONT_MIN, CFG.FONT_MAX));
+    win.style.fontSize = px.toFixed(2) + 'px';
+  }
+  function schedule() {
+    if (raf) return;
+    raf = requestAnimationFrame(() => { raf = null; apply(); });
+  }
+  function init() {
+    apply();
+    window.addEventListener('resize', schedule, { passive: true });
+    window.addEventListener('orientationchange', schedule, { passive: true });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', schedule, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule).catch(() => {});
+  }
+  return { init, apply, schedule };
+})();
+
+ACOL.App = (() => {
+  function init() {
+    ACOL.Fit.init();
+    ACOL.P05.init();
+    ACOL.Boot.start(() => {
+      ACOL.Runtime.booted = true;
+      ACOL.P05.start();
+    });
+  }
+  return { init };
+})();
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', ACOL.App.init);
+} else {
+  ACOL.App.init();
+}
+</script>
+</body>
+</html>

@@ -3,27 +3,108 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
-<title>CUI4 桌面</title>
+<title>CUI5-OS 桌面</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
-/* ===== 基础 ===== */
+/* ============================================================
+ * 0000-CSS · 基础
+ * ============================================================ */
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 :root{
   --bg:#0a0e18;--tb:rgba(20,26,40,.85);--bd:rgba(255,255,255,.1);
   --win:rgba(28,34,50,.92);--hdr:rgba(40,48,68,.95);
   --acc:#6e9eff;--txt:#edf2fb;--sub:#9aaec9;
+  /* 数字 / 字母优先 TFont 的等宽栈 */
+  --mono:'TFont','Consolas','Courier New',monospace;
 }
-html,body{width:100%;height:100%;overflow:hidden;font-family:'Segoe UI','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--txt)}
-button,input{font-family:inherit;color:inherit;background:none;border:none;outline:none}
+/* ============================================================
+ * 字体：字母 / 数字走 TFont.ttf，中文走系统字体
+ * 通过 unicode-range 把同一字体族拆成「拉丁分片」和「中文分片」
+ * ============================================================ */
+@font-face{
+  font-family:'TFont';
+  /* 本地文件优先，其次尝试系统已安装的同名字体 */
+  src:url('TFont.ttf') format('truetype'),
+      local('TFont'),local('fft'),local('FFT'),local('TFont.fft');
+  /* 基本拉丁 + 拉丁补充 + 常用标点：字母、数字、符号 */
+  unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+                U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+                U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+                U+FEFF, U+FFFD;
+  font-display:swap;
+}
+@font-face{
+  font-family:'TFont';
+  /* 中文分片只挂系统字体 */
+  src:local('Microsoft YaHei'),local('微软雅黑'),local('PingFang SC'),
+      local('Hiragino Sans GB'),local('Noto Sans SC'),
+      local('Source Han Sans SC'),local('WenQuanYi Micro Hei'),local('SimHei');
+  /* CJK：汉字、假名、全角标点 */
+  unicode-range:U+2E80-2EFF, U+3000-303F, U+3100-312F, U+31C0-31EF,
+                U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF,
+                U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF;
+  font-display:swap;
+}
+html,body{width:100%;height:100%;overflow:hidden;
+  font-family:'TFont','Microsoft YaHei','微软雅黑','PingFang SC','Segoe UI',sans-serif;
+  background:var(--bg);color:var(--txt)}
 ::-webkit-scrollbar{width:6px;height:6px}
 ::-webkit-scrollbar-thumb{background:rgba(154,174,201,.35);border-radius:10px}
 ::-webkit-scrollbar-track{background:transparent}
 
-/* ===== 壁纸 ===== */
+/* ============================================================
+ * 0001-CSS · 启动层
+ * ============================================================ */
+#bootLayer{position:fixed;inset:0;z-index:9000;background:#000;display:none;
+  align-items:center;justify-content:center;opacity:1;transition:opacity .6s ease}
+#bootLayer.show{display:flex}
+#bootLayer.fade{opacity:0}
+#bootVideo{position:absolute;inset:0;width:100%;height:100%;
+  object-fit:contain;background:#000;display:none}
+.boot-fallback{position:relative;display:none;flex-direction:column;align-items:flex-start;
+  gap:1em;padding:2.2em 2.6em;border:1px solid rgba(255,255,255,.12);
+  border-left:3px solid var(--acc);background:rgba(11,15,23,.85)}
+.boot-fallback.show{display:flex}
+.boot-brand{font-size:clamp(2.6rem,6vw,5rem);font-weight:800;letter-spacing:.2em;
+  line-height:1;background:linear-gradient(135deg,#fff,#b9cfff 55%,#6e9eff);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:bootUp .9s ease}
+.boot-sub{font-size:.78rem;letter-spacing:.42em;text-transform:uppercase;
+  color:#6d7f99;animation:bootUp .9s .15s both}
+.boot-log{margin-top:.9em;font-family:var(--mono);
+  font-size:.78rem;line-height:2.05;color:#4f6484;min-height:6.4em;
+  text-align:left;min-width:19em;border-top:1px solid rgba(255,255,255,.12);
+  padding-top:.9em}
+.boot-line{animation:bootUp .34s ease both}
+@keyframes bootUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ============================================================
+ * 0002-CSS · 壁纸
+ * ============================================================ */
 #bg{position:fixed;inset:0;z-index:0;background:linear-gradient(135deg,#0a0e18,#121826 60%,#16203a);background-size:cover;background-position:center}
 #bgVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
 
-/* ===== 桌面图标 ===== */
+/* ============================================================
+ * 0002b-CSS · 默认背景大时钟（未设置壁纸时显示）
+ * ============================================================ */
+#bgClock{position:absolute;inset:0;z-index:2;display:none;
+  flex-direction:column;align-items:center;justify-content:center;gap:1.4vh;
+  pointer-events:none;text-align:center;
+  color:rgba(255,255,255,.16)}
+#bgClock.show{display:flex}
+#bgClock .bt{font-size:clamp(3.6rem,13vw,10rem);font-weight:200;
+  letter-spacing:.06em;line-height:1;font-variant-numeric:tabular-nums;
+  font-family:var(--mono);
+  text-shadow:0 0 70px rgba(110,158,255,.16)}
+#bgClock .bd{font-size:clamp(.95rem,2.4vw,1.9rem);font-weight:300;
+  letter-spacing:.42em;padding-left:.42em;
+  color:rgba(255,255,255,.30);font-variant-numeric:tabular-nums;
+  font-family:var(--mono);
+  text-shadow:0 0 30px rgba(110,158,255,.12)}
+
+/* ============================================================
+ * 0003-CSS · 桌面图标
+ * ============================================================ */
 #icons{position:fixed;left:0;right:0;top:0;bottom:52px;z-index:1;padding:16px;
   display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));
   grid-auto-rows:100px;gap:8px;align-content:start;overflow-y:auto}
@@ -41,7 +122,9 @@ body.tb-top #icons{top:52px;bottom:0}
 .empty-tip{grid-column:1/-1;text-align:center;color:rgba(232,238,252,.3);
   font-size:13px;padding:30px 8px;line-height:2;pointer-events:none}
 
-/* ===== 窗口 ===== */
+/* ============================================================
+ * 0004-CSS · 窗口
+ * ============================================================ */
 #wins{position:fixed;inset:0;bottom:52px;z-index:50;pointer-events:none}
 body.tb-top #wins{top:52px;bottom:0}
 .win{position:absolute;background:var(--win);backdrop-filter:blur(20px);
@@ -62,7 +145,9 @@ body.tb-top #wins{top:52px;bottom:0}
 .wb{flex:1;overflow:auto;padding:12px;color:#e8eefc;font-size:13px}
 body.dragging iframe,body.dragging video{pointer-events:none}
 
-/* ===== 任务栏 ===== */
+/* ============================================================
+ * 0005-CSS · 任务栏
+ * ============================================================ */
 #taskbar{position:fixed;left:0;right:0;bottom:0;height:52px;z-index:100;
   background:var(--tb);backdrop-filter:blur(24px);border-top:1px solid var(--bd);
   display:flex;align-items:center;padding:0 6px;gap:2px}
@@ -84,11 +169,27 @@ body.tb-top #taskbar{top:0;bottom:auto;border-top:none;border-bottom:1px solid v
 .tray{height:40px;display:flex;align-items:center;justify-content:center;
   padding:0 8px;border-radius:6px;cursor:pointer;color:#e8eefc;font-size:13px;flex-shrink:0}
 .tray:hover{background:rgba(255,255,255,.1)}
-#trayTime{flex-direction:column;line-height:1.25;text-align:right;font-family:monospace}
+#trayTime{flex-direction:column;line-height:1.25;text-align:right;font-family:var(--mono)}
 #clockT{font-size:13px;font-weight:500}
 #clockD{font-size:10px;opacity:.7}
 
-/* ===== 开始菜单 ===== */
+/* ============================================================
+ * 0005b-CSS · 空闲跳转进度条（贴在任务栏内侧）
+ * ============================================================ */
+#idleBar{position:fixed;left:0;right:0;height:3px;z-index:120;
+  background:rgba(110,158,255,.12);display:none;pointer-events:none;
+  overflow:hidden}
+body:not(.tb-top) #idleBar{bottom:52px;top:auto}
+body.tb-top #idleBar{top:52px;bottom:auto}
+#idleBar.show{display:block}
+#idleFill{height:100%;width:0;border-radius:0 3px 3px 0;
+  background:linear-gradient(90deg,#6e9eff,#9bbcff);
+  box-shadow:0 0 12px rgba(110,158,255,.85);
+  transition:width .1s linear}
+
+/* ============================================================
+ * 0006-CSS · 开始菜单
+ * ============================================================ */
 #start{position:fixed;left:6px;bottom:58px;width:340px;max-height:520px;
   background:var(--win);backdrop-filter:blur(28px);border:1px solid var(--bd);
   border-radius:12px;z-index:200;display:none;flex-direction:column;overflow:hidden;
@@ -124,13 +225,14 @@ body.tb-top #sPower{bottom:auto;top:56px}
 .pi:hover{background:rgba(255,255,255,.1)}
 .pi.danger{color:#ff8a8a}
 
-/* ===== 通用弹窗 ===== */
+/* ============================================================
+ * 0007-CSS · 通用弹窗 / 音量 / 搜索
+ * ============================================================ */
 .pop{position:fixed;background:var(--win);backdrop-filter:blur(28px);
   border:1px solid var(--bd);border-radius:12px;z-index:250;display:none;
   box-shadow:0 20px 60px rgba(0,0,0,.5);overflow:hidden;color:#e8eefc}
 .pop.show{display:block;animation:pop .18s ease}
 
-/* 音量 */
 #volP{right:6px;bottom:58px;width:300px;padding:16px}
 body.tb-top #volP{bottom:auto;top:58px}
 #volP .row{display:flex;align-items:center;gap:12px}
@@ -140,9 +242,8 @@ body.tb-top #volP{bottom:auto;top:58px}
 #mute.mut{color:#ff8a8a}
 #volP .sl{flex:1;display:flex;gap:10px;align-items:center}
 #volP input[type=range]{flex:1;accent-color:var(--acc)}
-#vpct{font-size:13px;min-width:42px;text-align:right;font-family:monospace}
+#vpct{font-size:13px;min-width:42px;text-align:right;font-family:var(--mono)}
 
-/* 搜索 */
 #searchBox{left:50%;top:16%;transform:translateX(-50%);width:min(600px,90vw)}
 #searchBox .row{display:flex;align-items:center;gap:10px;padding:12px 16px;
   border-bottom:1px solid var(--bd)}
@@ -157,7 +258,9 @@ body.tb-top #volP{bottom:auto;top:58px}
 .sri span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .emp{text-align:center;padding:24px;color:#7e8ea8;font-size:13px}
 
-/* 设置弹窗 */
+/* ============================================================
+ * 0008-CSS · 设置弹窗
+ * ============================================================ */
 #setM{left:50%;top:50%;transform:translate(-50%,-50%);width:min(600px,90vw);
   max-height:80vh;flex-direction:column}
 #setM.show{display:flex;animation:pop .2s ease}
@@ -171,6 +274,10 @@ body.tb-top #volP{bottom:auto;top:58px}
 .row2:last-child{border-bottom:none}
 .row2 .lb{font-size:13px}
 .row2 .ds{font-size:11px;opacity:.6;margin-top:3px}
+.tinp{width:150px;padding:7px 10px;border-radius:6px;font-size:12.5px;
+  background:rgba(255,255,255,.08);border:1px solid var(--bd);
+  user-select:text;text-align:right}
+.tinp:focus{border-color:rgba(110,158,255,.65);background:rgba(255,255,255,.13)}
 .tgb{display:flex;gap:6px}
 .tb{padding:5px 14px;border-radius:30px;cursor:pointer;font-size:12px;
   background:rgba(128,128,128,.2);white-space:nowrap}
@@ -185,7 +292,9 @@ body.tb-top #volP{bottom:auto;top:58px}
 .ab.dng{color:#ff8a8a;border-color:rgba(255,138,138,.4)}
 .ab.dng:hover{background:rgba(255,107,107,.15)}
 
-/* 右键菜单 */
+/* ============================================================
+ * 0009-CSS · 右键菜单
+ * ============================================================ */
 #ctx{position:fixed;background:var(--win);backdrop-filter:blur(24px);
   border:1px solid var(--bd);border-radius:8px;padding:6px;z-index:300;
   min-width:180px;display:none;color:#e8eefc;box-shadow:0 12px 40px rgba(0,0,0,.5)}
@@ -196,7 +305,9 @@ body.tb-top #volP{bottom:auto;top:58px}
 .ci i{width:16px;text-align:center;font-size:12px;color:var(--sub);flex-shrink:0}
 .csep{height:1px;background:var(--bd);margin:5px 6px}
 
-/* 多任务 */
+/* ============================================================
+ * 0010-CSS · 多任务
+ * ============================================================ */
 #mt{position:fixed;inset:0;z-index:270;background:rgba(10,14,24,.78);
   backdrop-filter:blur(20px);display:none;flex-direction:column;padding:40px}
 #mt.show{display:flex;animation:pop .2s ease}
@@ -211,18 +322,22 @@ body.tb-top #volP{bottom:auto;top:58px}
 .mtc i{font-size:34px;color:var(--acc)}
 .mtc span{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* Toast */
+/* ============================================================
+ * 0011-CSS · Toast
+ * ============================================================ */
 #toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);
   background:var(--acc);color:#fff;padding:10px 18px;border-radius:24px;
   z-index:9999;font-size:13px;box-shadow:0 8px 22px rgba(0,0,0,.3);
   max-width:80vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .28s}
 #toast.show{opacity:1}
 
-/* 查看器 */
+/* ============================================================
+ * 0012-CSS · 查看器
+ * ============================================================ */
 .vi{display:block;max-width:100%;max-height:100%;margin:0 auto;object-fit:contain;border-radius:6px}
 .vv{display:block;width:100%;max-height:100%;border-radius:6px;background:#000}
 .va{width:100%;margin-top:20px}
-.vt{white-space:pre-wrap;word-break:break-word;font-family:Consolas,monospace;
+.vt{white-space:pre-wrap;word-break:break-word;font-family:var(--mono);
   font-size:12.5px;line-height:1.65;color:#dbe6f7}
 .uns{text-align:center;padding:30px 12px;line-height:1.9;color:var(--sub)}
 .about{display:flex;flex-direction:column;align-items:center;gap:12px;
@@ -231,6 +346,9 @@ body.tb-top #volP{bottom:auto;top:58px}
   background:linear-gradient(135deg,#fff,#9bbcff);-webkit-background-clip:text;
   background-clip:text;color:transparent}
 
+/* ============================================================
+ * 0013-CSS · 响应式
+ * ============================================================ */
 @media(max-width:640px){
   #icons{grid-template-columns:repeat(auto-fill,minmax(80px,1fr));grid-auto-rows:96px}
   .icon .t{width:48px;height:48px}
@@ -239,13 +357,39 @@ body.tb-top #volP{bottom:auto;top:58px}
   #mt{padding:22px}
   #volP{width:calc(100vw - 12px)}
   #searchBox{top:10%}
+  .boot-fallback{padding:1.6em 1.8em}
+  .boot-log{min-width:0;font-size:.72rem}
+  .tinp{width:110px}
+  #bgClock .bd{letter-spacing:.3em;padding-left:.3em}
 }
 </style>
 </head>
 <body>
+
+<!-- ============================================================
+ * 0014-HTML · 启动层
+ * ============================================================ -->
+<div id="bootLayer">
+  <video id="bootVideo" muted playsinline></video>
+  <div class="boot-fallback" id="bootFallback">
+    <div class="boot-brand">CUI5-OS</div>
+    <div class="boot-sub">Welcome Enter Desktop Control</div>
+    <div class="boot-log" id="bootLog"></div>
+  </div>
+</div>
+
+<!-- ============================================================
+ * 0015-HTML · 桌面
+ * ============================================================ -->
 <div id="desktop">
-  <!-- 壁纸 -->
-  <div id="bg"><video id="bgVid" muted autoplay loop playsinline></video></div>
+  <!-- 壁纸 + 默认背景大时钟 -->
+  <div id="bg">
+    <video id="bgVid" muted autoplay loop playsinline></video>
+    <div id="bgClock">
+      <div class="bt" id="bgClockT">--:--:--</div>
+      <div class="bd" id="bgClockD">----:--:--</div>
+    </div>
+  </div>
 
   <!-- 桌面图标 -->
   <div id="icons"></div>
@@ -260,6 +404,7 @@ body.tb-top #volP{bottom:auto;top:58px}
     <div class="btn" id="mtBtn" title="多任务"><i class="fas fa-th-large"></i></div>
     <div id="apps"></div>
     <div id="tray">
+      <div class="tray" id="trayFs" title="全屏 (F11 / Delete)"><i class="fas fa-expand" id="fsIcon"></i></div>
       <div class="tray" id="trayVol" title="音量"><i class="fas fa-volume-up" id="volIcon"></i></div>
       <div class="tray" id="trayTime">
         <div id="clockT">--:--:--</div>
@@ -276,7 +421,7 @@ body.tb-top #volP{bottom:auto;top:58px}
       <div id="recent"></div>
     </div>
     <div class="sfoot">
-      <div class="susr"><i class="fas fa-user-circle"></i><span id="sUser">CUI4 USER</span></div>
+      <div class="susr"><i class="fas fa-user-circle"></i><span id="sUser">CUI5 USER</span></div>
       <div class="sps" id="sPowerBtn" title="电源"><i class="fas fa-power-off"></i></div>
     </div>
     <div id="sPower">
@@ -310,6 +455,10 @@ body.tb-top #volP{bottom:auto;top:58px}
   <div class="pop" id="setM">
     <div class="hdr"><span>桌面设置</span><span class="cls" id="setClose">&times;</span></div>
     <div class="bd">
+      <div class="row2">
+        <div><div class="lb">用户名</div><div class="ds">显示在开始菜单左下角</div></div>
+        <input type="text" id="userIn" class="tinp" maxlength="24" spellcheck="false" placeholder="CUI5 USER">
+      </div>
       <div class="row2">
         <div><div class="lb">任务栏位置</div><div class="ds">上 / 下</div></div>
         <div class="tgb" id="tgBtn">
@@ -348,6 +497,9 @@ body.tb-top #volP{bottom:auto;top:58px}
     <div id="mtg"></div>
   </div>
 
+  <!-- 空闲跳转进度条 -->
+  <div id="idleBar"><div id="idleFill"></div></div>
+
   <!-- Toast -->
   <div id="toast"></div>
 </div>
@@ -356,46 +508,192 @@ body.tb-top #volP{bottom:auto;top:58px}
 <input type="file" id="bgIn" accept="image/*,video/mp4" hidden>
 
 <script>
-(function(){
-'use strict';
+/* ============================================================
+ * 0022-JS · 命名空间
+ * ============================================================ */
+window.CUI5 = window.CUI5 || {};
 
 /* ============================================================
- * 模块 1：工具
+ * 0023-JS · Config 配置
  * ============================================================ */
-const $ = id => document.getElementById(id);
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => (
-  {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]
-));
+CUI5.Config = (() => {
+  return {
+    VERSION: '5.0.2',
 
-let toastTimer = null;
-function toast(msg){
-  const t = $('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
-}
+    /* 存储 */
+    DB_NAME: 'cui4_db',
+    DB_VERSION: 1,
+    PREF_KEY: 'cui4_prefs',
+    VOL_KEY: 'cui4_vol',
+    MUTED_KEY: 'cui4_muted',
+
+    /* 默认值 */
+    DEFAULT_PREFS: { taskbar: 'bottom', userName: 'CUI5 USER', recent: [] },
+    DEFAULT_VOLUME: 33,
+    RECENT_MAX: 8,
+
+    /* 窗口 */
+    WIN_W: 640,
+    WIN_H: 440,
+    WIN_MIN_W: 240,
+    WIN_MIN_H: 160,
+    Z_BASE: 100,
+
+    /* 启动序列 */
+    BOOT_VIDEO: 'AcolStart.mp4',
+    BOOT_VIDEO_WAIT: 3200,
+    BOOT_HARD_TIMEOUT: 20000,
+    BOOT_STEP: 520,
+    BOOT_FADE: 620,
+
+    /* 音频 */
+    BEEP_FREQ: 880,
+    BEEP_TIME: 0.24,
+    BEEP_GAIN: 0.22,
+
+    /* 空闲跳转 */
+    IDLE_MINIMIZE: 10000,
+    IDLE_REDIRECT: 10000,
+    IDLE_TICK: 100,
+    IDLE_TARGET: '5to4.html'
+  };
+})();
 
 /* ============================================================
- * 模块 2：存储
+ * 0024-JS · Runtime 运行状态
  * ============================================================ */
-const Store = {
-  get: k => { try { return localStorage.getItem(k); } catch(e) { return null; } },
-  set: (k, v) => { try { localStorage.setItem(k, v); } catch(e) {} },
-  del: k => { try { localStorage.removeItem(k); } catch(e) {} }
-};
+CUI5.Runtime = { booted: false };
 
 /* ============================================================
- * 模块 3：IndexedDB（files / wall 两个 store）
+ * 0025-JS · Utils 工具
  * ============================================================ */
-const DB = (()=>{
+CUI5.Utils = (() => {
+  const $ = id => document.getElementById(id);
+
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]
+  ));
+
+  const el = (tag, cls, html) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html != null) n.innerHTML = html;
+    return n;
+  };
+
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+  const pad2 = n => String(n).padStart(2, '0');
+
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  return { $, esc, el, clamp, pad2, toast };
+})();
+
+/* ============================================================
+ * 0026-JS · Bus 事件总线
+ * ============================================================ */
+CUI5.Bus = (() => {
+  const map = new Map();
+  function on(name, fn) {
+    if (!map.has(name)) map.set(name, new Set());
+    map.get(name).add(fn);
+    return () => off(name, fn);
+  }
+  function off(name, fn) {
+    const set = map.get(name);
+    if (set) set.delete(fn);
+  }
+  function emit(name, payload) {
+    const set = map.get(name);
+    if (!set) return;
+    set.forEach(fn => { try { fn(payload); } catch (e) {} });
+  }
+  return { on, off, emit };
+})();
+
+/* ============================================================
+ * 0027-JS · Storage 持久化
+ * ============================================================ */
+CUI5.Storage = (() => {
+  function read(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw == null) return null;
+      try { return JSON.parse(raw); } catch (e) { return raw; }
+    } catch (e) { return null; }
+  }
+  function write(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); return true; }
+    catch (e) { return false; }
+  }
+  function remove(key) {
+    try { localStorage.removeItem(key); } catch (e) {}
+  }
+  return { read, write, remove };
+})();
+
+/* ============================================================
+ * 0028-JS · Store 偏好数据模型
+ * ============================================================ */
+CUI5.Store = (() => {
+  const CFG = CUI5.Config;
+  const Storage = CUI5.Storage;
+
+  let prefs = null;
+
+  function defaults() { return Object.assign({}, CFG.DEFAULT_PREFS); }
+
+  function load() {
+    if (prefs) return prefs;
+    const raw = Storage.read(CFG.PREF_KEY);
+    prefs = Object.assign(defaults(), (raw && typeof raw === 'object') ? raw : {});
+    if (!Array.isArray(prefs.recent)) prefs.recent = [];
+    return prefs;
+  }
+
+  function save() { Storage.write(CFG.PREF_KEY, prefs); }
+
+  function set(key, val) { load()[key] = val; save(); }
+
+  function addRecent(name) {
+    if (!name) return;
+    const list = load().recent.filter(x => x !== name);
+    list.unshift(name);
+    prefs.recent = list.slice(0, CFG.RECENT_MAX);
+    save();
+  }
+
+  function clearRecent() { load().recent = []; save(); }
+
+  function reset() { prefs = defaults(); save(); }
+
+  return {
+    get prefs() { return load(); },
+    load, save, set, addRecent, clearRecent, reset
+  };
+})();
+
+/* ============================================================
+ * 0029-JS · DB IndexedDB 封装
+ * ============================================================ */
+CUI5.DB = (() => {
+  const CFG = CUI5.Config;
   let p = null;
-  const open = () => p || (p = new Promise((res, rej)=>{
-    const r = indexedDB.open('cui4_db', 1);
+
+  const open = () => p || (p = new Promise((res, rej) => {
+    const r = indexedDB.open(CFG.DB_NAME, CFG.DB_VERSION);
     r.onupgradeneeded = e => {
       const d = e.target.result;
-      ['files','wall'].forEach(n => {
-        if(!d.objectStoreNames.contains(n)) d.createObjectStore(n, {keyPath:'id'});
+      ['files', 'wall'].forEach(n => {
+        if (!d.objectStoreNames.contains(n)) d.createObjectStore(n, { keyPath: 'id' });
       });
     };
     r.onsuccess = e => res(e.target.result);
@@ -405,13 +703,13 @@ const DB = (()=>{
   const run = async (store, mode, fn) => {
     try {
       const db = await open();
-      return await new Promise((res, rej)=>{
+      return await new Promise((res, rej) => {
         const t = db.transaction(store, mode);
         fn(t.objectStore(store));
         t.oncomplete = () => res(true);
         t.onerror = () => rej(t.error);
       });
-    } catch(e) { return false; }
+    } catch (e) { return false; }
   };
 
   const getAll = async store => {
@@ -423,7 +721,7 @@ const DB = (()=>{
         r.onsuccess = () => res(r.result || []);
         r.onerror = () => res([]);
       });
-    } catch(e) { return []; }
+    } catch (e) { return []; }
   };
 
   const getOne = async (store, id) => {
@@ -435,955 +733,1435 @@ const DB = (()=>{
         r.onsuccess = () => res(r.result || null);
         r.onerror = () => res(null);
       });
-    } catch(e) { return null; }
+    } catch (e) { return null; }
   };
 
   return {
     files: {
       all: () => getAll('files'),
-      put: r => run('files','readwrite', s => s.put(r)),
-      del: id => run('files','readwrite', s => s.delete(id)),
-      clear: () => run('files','readwrite', s => s.clear())
+      put: r => run('files', 'readwrite', s => s.put(r)),
+      del: id => run('files', 'readwrite', s => s.delete(id)),
+      clear: () => run('files', 'readwrite', s => s.clear())
     },
     wall: {
       get: () => getOne('wall', 'current'),
-      put: r => run('wall','readwrite', s => s.put(r)),
-      clear: () => run('wall','readwrite', s => s.clear())
+      put: r => run('wall', 'readwrite', s => s.put(r)),
+      clear: () => run('wall', 'readwrite', s => s.clear())
     }
   };
 })();
 
 /* ============================================================
- * 模块 4：应用状态
+ * 0030-JS · State 运行状态
  * ============================================================ */
-const state = {
-  prefs: Object.assign(
-    { taskbar:'bottom', userName:'CUI4 USER', recent:[] },
-    JSON.parse(Store.get('cui4_prefs') || '{}')
-  ),
-  volume: (()=>{
-    const v = parseInt(Store.get('cui4_vol') || '33', 10);
-    return isNaN(v) ? 33 : Math.min(100, Math.max(0, v));
-  })(),
-  muted: Store.get('cui4_muted') === '1',
-  files: [],
-  windows: new Map(),
-  z: 100,
-  bgUrl: null
-};
+CUI5.State = (() => {
+  const CFG = CUI5.Config;
+  const Storage = CUI5.Storage;
 
-const savePrefs = () => Store.set('cui4_prefs', JSON.stringify(state.prefs));
+  const rawVol = parseInt(Storage.read(CFG.VOL_KEY), 10);
+  const vol = isNaN(rawVol) ? CFG.DEFAULT_VOLUME : Math.min(100, Math.max(0, rawVol));
 
-/* ============================================================
- * 模块 5：音频提示音
- * ============================================================ */
-let audioCtx = null;
-function beep(){
-  if(state.muted || state.volume <= 0) return;
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if(!AC) return;
-    if(!audioCtx) audioCtx = new AC();
-    const now = audioCtx.currentTime;
-    const g = audioCtx.createGain();
-    const v = Math.max(0.02, state.volume / 100 * 0.22);
-    g.gain.setValueAtTime(v, now);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
-    g.connect(audioCtx.destination);
-    const o = audioCtx.createOscillator();
-    o.type = 'sine';
-    o.frequency.value = 880;
-    o.connect(g);
-    o.start(now);
-    o.stop(now + 0.24);
-    if(audioCtx.state === 'suspended') audioCtx.resume();
-  } catch(e) {}
-}
+  const rawMute = Storage.read(CFG.MUTED_KEY);
+  const muted = rawMute === 1 || rawMute === '1' || rawMute === true;
+
+  return {
+    files: [],
+    windows: new Map(),
+    z: CFG.Z_BASE,
+    bgUrl: null,
+    volume: vol,
+    muted: muted
+  };
+})();
 
 /* ============================================================
- * 模块 6：壁纸
+ * 0031-JS · Audio 提示音
  * ============================================================ */
-async function loadWallpaper(){
-  const w = await DB.wall.get();
-  if(!w) return;
-  const url = URL.createObjectURL(w.file);
-  state.bgUrl = url;
-  if(w.type === 'video'){
-    const v = $('bgVid');
-    v.src = url;
-    v.style.display = 'block';
-    v.play().catch(()=>{});
-  } else {
-    $('bg').style.backgroundImage = 'url("' + url + '")';
+CUI5.Audio = (() => {
+  const CFG = CUI5.Config;
+  const State = CUI5.State;
+  let ctx = null;
+
+  function beep() {
+    if (State.muted || State.volume <= 0) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!ctx) ctx = new AC();
+      const now = ctx.currentTime;
+      const g = ctx.createGain();
+      const v = Math.max(0.02, State.volume / 100 * CFG.BEEP_GAIN);
+      g.gain.setValueAtTime(v, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+      g.connect(ctx.destination);
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = CFG.BEEP_FREQ;
+      o.connect(g);
+      o.start(now);
+      o.stop(now + CFG.BEEP_TIME);
+      if (ctx.state === 'suspended') ctx.resume();
+    } catch (e) {}
   }
-}
 
-async function setWallpaper(file){
-  if(!file) return;
-  const isVideo = file.type.startsWith('video/');
-  const isImage = file.type.startsWith('image/');
-  if(!isVideo && !isImage) { toast('仅支持图片或 MP4 视频'); return; }
+  return { beep };
+})();
 
-  const ok = await DB.wall.put({ id:'current', type: isVideo ? 'video' : 'image', file });
-  if(!ok) { toast('壁纸保存失败'); return; }
+/* ============================================================
+ * 0032-JS · Wallpaper 壁纸
+ * ============================================================ */
+CUI5.Wallpaper = (() => {
+  const DB = CUI5.DB;
+  const State = CUI5.State;
+  const U = CUI5.Utils;
 
-  if(state.bgUrl) { try { URL.revokeObjectURL(state.bgUrl); } catch(e) {} state.bgUrl = null; }
-  const url = URL.createObjectURL(file);
-  state.bgUrl = url;
+  function showClock() {
+    const c = U.$('bgClock');
+    if (c) c.classList.add('show');
+  }
+  function hideClock() {
+    const c = U.$('bgClock');
+    if (c) c.classList.remove('show');
+  }
 
-  const v = $('bgVid');
-  if(isVideo){
-    v.src = url;
-    v.style.display = 'block';
-    $('bg').style.backgroundImage = '';
-  } else {
+  async function load() {
+    const w = await DB.wall.get();
+    if (!w) { showClock(); return; }
+
+    hideClock();
+
+    const url = URL.createObjectURL(w.file);
+    State.bgUrl = url;
+    if (w.type === 'video') {
+      const v = U.$('bgVid');
+      v.src = url;
+      v.style.display = 'block';
+      v.play().catch(() => {});
+    } else {
+      U.$('bg').style.backgroundImage = 'url("' + url + '")';
+    }
+  }
+
+  async function set(file) {
+    if (!file) return;
+    const isVideo = file.type.startsWith('video/');
+    const isImage = file.type.startsWith('image/');
+    if (!isVideo && !isImage) { U.toast('仅支持图片或 MP4 视频'); return; }
+
+    const ok = await DB.wall.put({ id: 'current', type: isVideo ? 'video' : 'image', file });
+    if (!ok) { U.toast('壁纸保存失败'); return; }
+
+    if (State.bgUrl) { try { URL.revokeObjectURL(State.bgUrl); } catch (e) {} State.bgUrl = null; }
+    const url = URL.createObjectURL(file);
+    State.bgUrl = url;
+
+    const v = U.$('bgVid');
+    if (isVideo) {
+      v.src = url;
+      v.style.display = 'block';
+      U.$('bg').style.backgroundImage = '';
+    } else {
+      v.pause();
+      v.removeAttribute('src');
+      try { v.load(); } catch (e) {}
+      v.style.display = 'none';
+      U.$('bg').style.backgroundImage = 'url("' + url + '")';
+    }
+
+    hideClock();
+    U.toast('壁纸已更新');
+  }
+
+  async function reset() {
+    await DB.wall.clear();
+    if (State.bgUrl) { try { URL.revokeObjectURL(State.bgUrl); } catch (e) {} State.bgUrl = null; }
+    U.$('bg').style.backgroundImage = '';
+    const v = U.$('bgVid');
     v.pause();
     v.removeAttribute('src');
-    try { v.load(); } catch(e) {}
+    try { v.load(); } catch (e) {}
     v.style.display = 'none';
-    $('bg').style.backgroundImage = 'url("' + url + '")';
-  }
-  toast('壁纸已更新');
-}
 
-async function resetWallpaper(){
-  await DB.wall.clear();
-  if(state.bgUrl) { try { URL.revokeObjectURL(state.bgUrl); } catch(e) {} state.bgUrl = null; }
-  $('bg').style.backgroundImage = '';
-  const v = $('bgVid');
-  v.pause();
-  v.removeAttribute('src');
-  try { v.load(); } catch(e) {}
-  v.style.display = 'none';
-  toast('已恢复默认壁纸');
-}
+    showClock();
+    U.toast('已恢复默认壁纸');
+  }
+
+  return { load, set, reset, showClock, hideClock };
+})();
 
 /* ============================================================
- * 模块 7：文件
+ * 0033-JS · Window 窗口管理
  * ============================================================ */
-function iconFor(f){
-  const t = f.type || '', n = f.name || '';
-  if(t.startsWith('image/')) return 'fa-file-image';
-  if(t.startsWith('video/')) return 'fa-file-video';
-  if(t.startsWith('audio/')) return 'fa-file-audio';
-  if(t.startsWith('text/') || /\.(txt|md|json|js|css|html?|xml|csv|log|ini|ya?ml)$/i.test(n)) return 'fa-file-lines';
-  return 'fa-file';
-}
+CUI5.Window = (() => {
+  const CFG = CUI5.Config;
+  const State = CUI5.State;
+  const U = CUI5.Utils;
 
-async function loadFiles(){
-  state.files = (await DB.files.all()).sort((a, b) => (a.created || 0) - (b.created || 0));
-  renderIcons();
-  renderRecent();
-  $('fcount').textContent = '当前共 ' + state.files.length + ' 个文件';
-}
+  function open(opt) {
+    const id = opt.id || ('w' + Date.now() + Math.random().toString(36).slice(2, 6));
 
-function renderIcons(){
-  const el = $('icons');
-  if(!state.files.length){
-    el.innerHTML = '<div class="empty-tip">桌面暂无文件<br>双击此处导入，或右键选择「导入文件」</div>';
-    return;
-  }
-  el.innerHTML = '';
-  state.files.forEach(f => {
-    const d = document.createElement('div');
-    d.className = 'icon';
-    d.dataset.id = f.id;
-
-    let thumb;
-    if((f.type || '').startsWith('image/')){
-      try {
-        if(!f._url) f._url = URL.createObjectURL(f.data);
-        thumb = '<img src="' + f._url + '" alt="">';
-      } catch(e) {
-        thumb = '<i class="fas fa-file-image"></i>';
-      }
-    } else {
-      thumb = '<i class="fas ' + iconFor(f) + '"></i>';
+    if (State.windows.has(id)) {
+      const w = State.windows.get(id);
+      if (w.min) restore(w); else focus(w);
+      return w;
     }
 
-    d.innerHTML = '<div class="t">' + thumb + '</div><div class="n">' + esc(f.name) + '</div>';
-    d.title = f.name;
+    const el = document.createElement('div');
+    el.className = 'win';
 
-    d.onclick = e => {
-      e.stopPropagation();
-      document.querySelectorAll('.icon.sel').forEach(x => x.classList.remove('sel'));
-      d.classList.add('sel');
-    };
-    d.ondblclick = e => { e.stopPropagation(); openFile(f); };
-    d.oncontextmenu = e => {
-      e.preventDefault();
-      e.stopPropagation();
-      document.querySelectorAll('.icon.sel').forEach(x => x.classList.remove('sel'));
-      d.classList.add('sel');
-      showCtx(e.clientX, e.clientY, [
-        { i:'fa-folder-open', l:'打开', a:() => openFile(f) },
-        { i:'fa-download', l:'下载', a:() => downloadFile(f) },
-        { sep:1 },
-        { i:'fa-trash', l:'删除', a:() => delFile(f) }
-      ]);
-    };
-    el.appendChild(d);
-  });
-}
+    const vw = innerWidth, vh = innerHeight;
+    const ww = Math.min(opt.w || CFG.WIN_W, vw - 32);
+    const wh = Math.min(opt.h || CFG.WIN_H, vh - 110);
+    const off = State.windows.size * 28;
 
-async function importFiles(list){
-  if(!list || !list.length) return;
-  let n = 0;
-  for(const f of list){
-    const ok = await DB.files.put({
-      id: 'f' + Date.now() + Math.random().toString(36).slice(2, 8),
-      name: f.name,
-      type: f.type || '',
-      data: f,
-      created: Date.now()
-    });
-    if(ok) n++;
-  }
-  await loadFiles();
-  toast(n ? '已导入 ' + n + ' 个文件' : '导入失败');
-}
+    el.style.cssText =
+      'left:' + Math.max(8, Math.min(vw - ww - 20, 40 + off)) + 'px;' +
+      'top:' + Math.max(8, Math.min(vh - wh - 80, 32 + off)) + 'px;' +
+      'width:' + ww + 'px;' +
+      'height:' + wh + 'px;' +
+      'z-index:' + (++State.z);
 
-async function delFile(f){
-  if(!confirm('确定删除「' + f.name + '」？')) return;
-  await DB.files.del(f.id);
-  const w = state.windows.get('file:' + f.id);
-  if(w) closeWin(w);
-  await loadFiles();
-  toast('已删除');
-}
-
-function downloadFile(f){
-  try {
-    const url = URL.createObjectURL(f.data);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = f.name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => { try { URL.revokeObjectURL(url); } catch(e) {} }, 10000);
-  } catch(e) {
-    toast('下载失败');
-  }
-}
-
-/* ============================================================
- * 模块 8：文件查看器
- * ============================================================ */
-function openFile(f){
-  if(!f) return;
-  addRecent(f.name);
-
-  const t = f.type || '', n = f.name || '';
-  const base = { id:'file:' + f.id, title: f.name, icon: iconFor(f), w: 680, h: 480 };
-
-  /* 图片 */
-  if(t.startsWith('image/')){
-    const w = openWin(Object.assign({}, base, {
-      icon: 'fa-image', w: 760, h: 540,
-      render(body){
-        body.style.cssText = 'display:flex;align-items:center;justify-content:center';
-        const url = URL.createObjectURL(f.data);
-        body._url = url;
-        const img = document.createElement('img');
-        img.className = 'vi';
-        img.src = url;
-        img.alt = f.name;
-        body.appendChild(img);
-      }
-    }));
-    w.onClose = () => { if(w.body._url) URL.revokeObjectURL(w.body._url); };
-    return;
-  }
-
-  /* 视频 */
-  if(t.startsWith('video/')){
-    const w = openWin(Object.assign({}, base, {
-      icon: 'fa-file-video', w: 760, h: 500,
-      render(body){
-        const url = URL.createObjectURL(f.data);
-        body._url = url;
-        const v = document.createElement('video');
-        v.className = 'vv';
-        v.src = url;
-        v.controls = true;
-        v.playsInline = true;
-        v.volume = state.muted ? 0 : state.volume / 100;
-        body.appendChild(v);
-      }
-    }));
-    w.onClose = () => { if(w.body._url) URL.revokeObjectURL(w.body._url); };
-    return;
-  }
-
-  /* 音频 */
-  if(t.startsWith('audio/')){
-    const w = openWin(Object.assign({}, base, {
-      icon: 'fa-file-audio', w: 480, h: 260,
-      render(body){
-        body.innerHTML =
-          '<div style="text-align:center;padding:14px 0">' +
-            '<i class="fas fa-music" style="font-size:42px;color:#6e9eff"></i>' +
-            '<div style="margin-top:12px;font-size:13px;word-break:break-all">' + esc(f.name) + '</div>' +
-          '</div>';
-        const url = URL.createObjectURL(f.data);
-        body._url = url;
-        const a = document.createElement('audio');
-        a.className = 'va';
-        a.src = url;
-        a.controls = true;
-        a.volume = state.muted ? 0 : state.volume / 100;
-        body.appendChild(a);
-      }
-    }));
-    w.onClose = () => { if(w.body._url) URL.revokeObjectURL(w.body._url); };
-    return;
-  }
-
-  /* 文本 */
-  if(t.startsWith('text/') || /\.(txt|md|json|js|css|html?|xml|csv|log|ini|ya?ml)$/i.test(n)){
-    const w = openWin(Object.assign({}, base, { icon: 'fa-file-lines' }));
-    w.body.innerHTML = '<div style="padding:16px;color:#9aaec9">正在读取…</div>';
-    f.data.text().then(txt => {
-      const lim = txt.length > 300000 ? txt.slice(0, 300000) + '\n\n……（文件过大，已截断）' : txt;
-      w.body.innerHTML = '';
-      const pre = document.createElement('pre');
-      pre.className = 'vt';
-      pre.textContent = lim || '（空文件）';
-      w.body.appendChild(pre);
-    }).catch(() => {
-      w.body.innerHTML = '<div class="uns">无法读取</div>';
-    });
-    return;
-  }
-
-  /* 其他 */
-  openWin(Object.assign({}, base, {
-    icon: iconFor(f), w: 440, h: 260,
-    render(body){
-      body.innerHTML =
-        '<div class="uns">' +
-          '<i class="fas ' + iconFor(f) + '" style="font-size:44px;color:#6e9eff;display:block;margin-bottom:14px"></i>' +
-          '暂不支持预览<br>' +
-          '<span style="font-size:12px;opacity:.7">' + esc(f.name) + '</span><br><br>' +
-          '<button class="ab pri" id="dlBtn">下载文件</button>' +
-        '</div>';
-      body.querySelector('#dlBtn').onclick = () => downloadFile(f);
-    }
-  }));
-}
-
-/* ============================================================
- * 模块 9：窗口
- * ============================================================ */
-function openWin(opt){
-  const id = opt.id || ('w' + Date.now() + Math.random().toString(36).slice(2, 6));
-
-  if(state.windows.has(id)){
-    const w = state.windows.get(id);
-    if(w.min) restoreWin(w); else focusWin(w);
-    return w;
-  }
-
-  const el = document.createElement('div');
-  el.className = 'win';
-
-  const vw = innerWidth, vh = innerHeight;
-  const ww = Math.min(opt.w || 640, vw - 32);
-  const wh = Math.min(opt.h || 440, vh - 110);
-  const off = state.windows.size * 28;
-
-  el.style.cssText =
-    'left:' + Math.max(8, Math.min(vw - ww - 20, 40 + off)) + 'px;' +
-    'top:' + Math.max(8, Math.min(vh - wh - 80, 32 + off)) + 'px;' +
-    'width:' + ww + 'px;' +
-    'height:' + wh + 'px;' +
-    'z-index:' + (++state.z);
-
-  el.innerHTML =
-    '<div class="wh">' +
-      '<i class="wi fas ' + (opt.icon || 'fa-window-maximize') + '"></i>' +
-      '<div class="wt">' + esc(opt.title || '窗口') + '</div>' +
-      '<div class="wc">' +
-        '<div data-a="min" title="最小化"><i class="fas fa-minus"></i></div>' +
-        '<div data-a="max" title="最大化"><i class="fas fa-square"></i></div>' +
-        '<div class="cl" data-a="close" title="关闭"><i class="fas fa-times"></i></div>' +
+    el.innerHTML =
+      '<div class="wh">' +
+        '<i class="wi fas ' + (opt.icon || 'fa-window-maximize') + '"></i>' +
+        '<div class="wt">' + U.esc(opt.title || '窗口') + '</div>' +
+        '<div class="wc">' +
+          '<div data-a="min" title="最小化"><i class="fas fa-minus"></i></div>' +
+          '<div data-a="max" title="最大化"><i class="fas fa-square"></i></div>' +
+          '<div class="cl" data-a="close" title="关闭"><i class="fas fa-times"></i></div>' +
+        '</div>' +
       '</div>' +
-    '</div>' +
-    '<div class="wb"></div>';
+      '<div class="wb"></div>';
 
-  const body = el.querySelector('.wb');
-  const win = {
-    id, el, body,
-    title: opt.title || '窗口',
-    icon: opt.icon || 'fa-window-maximize',
-    min: false, max: false,
-    onClose: opt.onClose || null
-  };
-
-  el.addEventListener('pointerdown', () => focusWin(win), true);
-
-  el.querySelector('.wc').addEventListener('click', e => {
-    const a = e.target.closest('[data-a]');
-    if(!a) return;
-    e.stopPropagation();
-    if(a.dataset.a === 'min') minWin(win);
-    else if(a.dataset.a === 'max') maxWin(win);
-    else closeWin(win);
-  });
-
-  /* 拖拽 */
-  const hdr = el.querySelector('.wh');
-  let drag = null;
-
-  hdr.addEventListener('pointerdown', e => {
-    if(e.target.closest('.wc') || win.max) return;
-    if(e.button !== 0 && e.pointerType === 'mouse') return;
-    drag = { x:e.clientX, y:e.clientY, l:el.offsetLeft, t:el.offsetTop };
-    try { hdr.setPointerCapture(e.pointerId); } catch(err) {}
-    document.body.classList.add('dragging');
-    focusWin(win);
-  });
-  hdr.addEventListener('pointermove', e => {
-    if(!drag) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    el.style.left = Math.max(-el.offsetWidth + 80, Math.min(innerWidth - 80, drag.l + dx)) + 'px';
-    el.style.top = Math.max(0, Math.min(innerHeight - 44, drag.t + dy)) + 'px';
-  });
-  const endDrag = () => {
-    if(!drag) return;
-    drag = null;
-    document.body.classList.remove('dragging');
-  };
-  hdr.addEventListener('pointerup', endDrag);
-  hdr.addEventListener('pointercancel', endDrag);
-  hdr.addEventListener('lostpointercapture', endDrag);
-
-  $('wins').appendChild(el);
-  state.windows.set(id, win);
-
-  if(typeof opt.render === 'function'){
-    try { opt.render(body, win); } catch(e) { console.error(e); }
-  }
-
-  focusWin(win);
-  return win;
-}
-
-function focusWin(w){
-  if(!w || !w.el) return;
-  w.el.style.zIndex = ++state.z;
-  state.windows.forEach(x => x.el.classList.remove('act'));
-  w.el.classList.add('act');
-  renderApps();
-}
-
-function minWin(w){
-  w.min = true;
-  w.el.style.display = 'none';
-  renderApps();
-}
-
-function restoreWin(w){
-  w.min = false;
-  w.el.style.display = '';
-  focusWin(w);
-}
-
-function closeWin(w){
-  if(!w) return;
-  if(w.onClose) { try { w.onClose(); } catch(e) {} }
-  w.el.remove();
-  state.windows.delete(w.id);
-  renderApps();
-}
-
-function maxWin(w){
-  const el = w.el;
-  if(w.max){
-    w.max = false;
-    el.style.left = w.pl;
-    el.style.top = w.pt;
-    el.style.width = w.pw;
-    el.style.height = w.ph;
-  } else {
-    w.pl = el.style.left;
-    w.pt = el.style.top;
-    w.pw = el.style.width;
-    w.ph = el.style.height;
-    w.max = true;
-    el.style.left = '0px';
-    el.style.top = '0px';
-    el.style.width = '100%';
-    el.style.height = '100%';
-  }
-}
-
-function renderApps(){
-  const el = $('apps');
-  el.innerHTML = '';
-  state.windows.forEach(w => {
-    const d = document.createElement('div');
-    d.className = 'app' + (w.el.classList.contains('act') && !w.min ? ' act' : '');
-    d.title = w.title;
-    d.innerHTML = '<i class="fas ' + (w.icon || 'fa-window-maximize') + '"></i>';
-    d.onclick = () => {
-      if(w.min) restoreWin(w);
-      else if(w.el.classList.contains('act')) minWin(w);
-      else focusWin(w);
+    const body = el.querySelector('.wb');
+    const win = {
+      id, el, body,
+      title: opt.title || '窗口',
+      icon: opt.icon || 'fa-window-maximize',
+      min: false, max: false,
+      onClose: opt.onClose || null
     };
-    d.oncontextmenu = e => {
-      e.preventDefault();
+
+    el.addEventListener('pointerdown', () => focus(win), true);
+
+    el.querySelector('.wc').addEventListener('click', e => {
+      const a = e.target.closest('[data-a]');
+      if (!a) return;
       e.stopPropagation();
-      showCtx(e.clientX, e.clientY, [
-        { i:'fa-window-restore', l:'恢复', a:() => restoreWin(w) },
-        { i:'fa-window-minimize', l:'最小化', a:() => minWin(w) },
-        { sep:1 },
-        { i:'fa-times', l:'关闭', a:() => closeWin(w) }
-      ]);
-    };
-    el.appendChild(d);
-  });
-}
-
-/* ============================================================
- * 模块 10：开始菜单 / 最近打开
- * ============================================================ */
-function toggleStart(force){
-  const show = typeof force === 'boolean' ? force : !$('start').classList.contains('show');
-  closeAll(show ? 'start' : null);
-  $('start').classList.toggle('show', show);
-  if(!show) $('sPower').classList.remove('show');
-  if(show){
-    renderRecent();
-    $('sUser').textContent = state.prefs.userName || 'CUI4 USER';
-  }
-}
-
-function renderRecent(){
-  const list = state.prefs.recent || [];
-  const el = $('recent');
-  if(!list.length){
-    el.innerHTML = '<div class="emp" style="font-size:12px;padding:10px 8px">暂无最近打开记录</div>';
-    return;
-  }
-  el.innerHTML = list.map(n => {
-    const f = state.files.find(x => x.name === n);
-    return '<div class="ri"><i class="fas ' + (f ? iconFor(f) : 'fa-clock-rotate-left') + '"></i>' +
-           '<span>' + esc(n) + '</span></div>';
-  }).join('');
-  [...el.children].forEach((c, i) => {
-    c.onclick = () => {
-      closeStart();
-      const f = state.files.find(x => x.name === list[i]);
-      if(f) openFile(f); else toast('文件已不存在');
-    };
-  });
-}
-
-function addRecent(name){
-  if(!name) return;
-  const l = (state.prefs.recent || []).filter(x => x !== name);
-  l.unshift(name);
-  state.prefs.recent = l.slice(0, 8);
-  savePrefs();
-}
-
-function closeStart(){
-  $('start').classList.remove('show');
-  $('sPower').classList.remove('show');
-}
-
-/* ============================================================
- * 模块 11：音量面板
- * ============================================================ */
-function applyVolUI(){
-  $('volS').value = state.volume;
-  $('vpct').textContent = state.volume + '%';
-  const icon = (state.muted || state.volume === 0)
-    ? 'fa-volume-mute'
-    : (state.volume < 50 ? 'fa-volume-down' : 'fa-volume-up');
-  $('volIcon').className = 'fas ' + icon;
-  $('muteIcon').className = 'fas ' + icon;
-  $('mute').classList.toggle('mut', state.muted || state.volume === 0);
-}
-
-/* ============================================================
- * 模块 12：桌面搜索
- * ============================================================ */
-const APPS = [
-  { n:'桌面设置', i:'fa-cog', a: openSettings },
-  { n:'多任务视图', i:'fa-th-large', a: openMt },
-  { n:'关于 CUI4', i:'fa-circle-info', a: openAbout },
-  { n:'导入文件', i:'fa-file-import', a:() => $('fileIn').click() },
-  { n:'更换壁纸', i:'fa-image', a:() => $('bgIn').click() }
-];
-
-function openSearch(){
-  closeAll('search');
-  $('searchBox').classList.add('show');
-  $('si').value = '';
-  renderSearch('');
-  setTimeout(() => { try { $('si').focus(); } catch(e) {} }, 40);
-}
-
-function renderSearch(q){
-  const query = (q || '').trim().toLowerCase();
-  const apps = APPS.filter(a => !query || a.n.toLowerCase().includes(query));
-  const files = state.files
-    .filter(f => !query || f.name.toLowerCase().includes(query))
-    .map(f => ({ n:f.name, i: iconFor(f), a:() => openFile(f) }));
-  const list = [...apps, ...files].slice(0, 40);
-  const el = $('sr');
-
-  if(!list.length){
-    el.innerHTML = '<div class="emp">没有找到匹配项</div>';
-    return;
-  }
-  el.innerHTML = list.map(a =>
-    '<div class="sri"><i class="fas ' + a.i + '"></i><span>' + esc(a.n) + '</span></div>'
-  ).join('');
-  [...el.children].forEach((c, i) => {
-    c.onclick = () => { closeAll('search'); list[i].a(); };
-  });
-}
-
-/* ============================================================
- * 模块 13：多任务视图
- * ============================================================ */
-function openMt(){
-  closeAll('mt');
-  const g = $('mtg');
-  if(!state.windows.size){
-    g.innerHTML = '<div class="emp" style="grid-column:1/-1;padding:60px 0">当前没有打开的窗口</div>';
-  } else {
-    g.innerHTML = '';
-    state.windows.forEach(w => {
-      const c = document.createElement('div');
-      c.className = 'mtc';
-      c.innerHTML =
-        '<i class="fas ' + (w.icon || 'fa-window-maximize') + '"></i>' +
-        '<span>' + esc(w.title) + '</span>';
-      c.onclick = () => {
-        $('mt').classList.remove('show');
-        restoreWin(w);
-      };
-      g.appendChild(c);
+      if (a.dataset.a === 'min') minimize(win);
+      else if (a.dataset.a === 'max') toggleMax(win);
+      else close(win);
     });
-  }
-  $('mt').classList.add('show');
-}
 
-/* ============================================================
- * 模块 14：右键菜单
- * ============================================================ */
-function showCtx(x, y, items){
-  closeAll('ctx');
-  const el = $('ctx');
-  el.innerHTML = items.map(it =>
-    it.sep ? '<div class="csep"></div>'
-           : '<div class="ci"><i class="fas ' + (it.i || 'fa-circle') + '"></i><span>' + esc(it.l) + '</span></div>'
-  ).join('');
+    const hdr = el.querySelector('.wh');
+    let drag = null;
 
-  [...el.children].forEach((c, i) => {
-    if(items[i].sep) return;
-    c.onclick = e => {
-      e.stopPropagation();
-      el.classList.remove('show');
-      try { items[i].a(); } catch(err) { console.error(err); }
+    hdr.addEventListener('pointerdown', e => {
+      if (e.target.closest('.wc') || win.max) return;
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      drag = { x: e.clientX, y: e.clientY, l: el.offsetLeft, t: el.offsetTop };
+      try { hdr.setPointerCapture(e.pointerId); } catch (err) {}
+      document.body.classList.add('dragging');
+      focus(win);
+    });
+    hdr.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      el.style.left = Math.max(-el.offsetWidth + 80, Math.min(innerWidth - 80, drag.l + dx)) + 'px';
+      el.style.top = Math.max(0, Math.min(innerHeight - 44, drag.t + dy)) + 'px';
+    });
+    const endDrag = () => {
+      if (!drag) return;
+      drag = null;
+      document.body.classList.remove('dragging');
     };
-  });
+    hdr.addEventListener('pointerup', endDrag);
+    hdr.addEventListener('pointercancel', endDrag);
+    hdr.addEventListener('lostpointercapture', endDrag);
 
-  el.style.left = x + 'px';
-  el.style.top = y + 'px';
-  el.classList.add('show');
+    U.$('wins').appendChild(el);
+    State.windows.set(id, win);
 
-  const r = el.getBoundingClientRect();
-  if(r.right > innerWidth - 4) el.style.left = Math.max(4, x - r.width) + 'px';
-  if(r.bottom > innerHeight - 4) el.style.top = Math.max(4, y - r.height) + 'px';
-}
-
-/* ============================================================
- * 模块 15：设置弹窗
- * ============================================================ */
-function openSettings(){
-  closeAll('settings');
-  $('setM').classList.add('show');
-  syncSettings();
-}
-
-function syncSettings(){
-  $('tgBtn').querySelectorAll('.tb').forEach(b => {
-    b.classList.toggle('act', b.dataset.v === state.prefs.taskbar);
-  });
-  $('fcount').textContent = '当前共 ' + state.files.length + ' 个文件';
-}
-
-/* ============================================================
- * 模块 16：任务栏位置
- * ============================================================ */
-function applyTaskbar(){
-  document.body.classList.toggle('tb-top', state.prefs.taskbar === 'top');
-}
-
-/* ============================================================
- * 模块 17：内置应用
- * ============================================================ */
-function openAbout(){
-  addRecent('关于 CUI4');
-  openWin({
-    id: 'about',
-    title: '关于 CUI4',
-    icon: 'fa-circle-info',
-    w: 440, h: 300,
-    render(body){
-      body.innerHTML =
-        '<div class="about">' +
-          '<div class="logo">CUI4</div>' +
-          '<div style="font-size:13px">桌面模式 · 精简版</div>' +
-          '<div style="font-size:12px;color:#9aaec9;line-height:1.9">' +
-            '双击桌面图标打开文件<br>' +
-            '右键桌面可导入文件 / 更换壁纸<br>' +
-            '拖拽窗口标题栏可移动窗口' +
-          '</div>' +
-        '</div>';
+    if (typeof opt.render === 'function') {
+      try { opt.render(body, win); } catch (e) { console.error(e); }
     }
-  });
-}
 
-/* ============================================================
- * 模块 18：统一关闭弹窗
- * ============================================================ */
-function closeAll(except){
-  const pairs = {
-    start:    ['start', 'sPower'],
-    volume:   ['volP'],
-    search:   ['searchBox'],
-    settings: ['setM'],
-    mt:       ['mt'],
-    ctx:      ['ctx']
-  };
-  for(const k in pairs){
-    if(k === except) continue;
-    pairs[k].forEach(id => {
-      const e = $(id);
-      if(e) e.classList.remove('show');
+    focus(win);
+    return win;
+  }
+
+  function focus(w) {
+    if (!w || !w.el) return;
+    w.el.style.zIndex = ++State.z;
+    State.windows.forEach(x => x.el.classList.remove('act'));
+    w.el.classList.add('act');
+    renderApps();
+  }
+
+  function minimize(w) {
+    w.min = true;
+    w.el.style.display = 'none';
+    renderApps();
+  }
+
+  function restore(w) {
+    w.min = false;
+    w.el.style.display = '';
+    focus(w);
+  }
+
+  function close(w) {
+    if (!w) return;
+    if (w.onClose) { try { w.onClose(); } catch (e) {} }
+    w.el.remove();
+    State.windows.delete(w.id);
+    renderApps();
+  }
+
+  function toggleMax(w) {
+    const el = w.el;
+    if (w.max) {
+      w.max = false;
+      el.style.left = w.pl;
+      el.style.top = w.pt;
+      el.style.width = w.pw;
+      el.style.height = w.ph;
+    } else {
+      w.pl = el.style.left;
+      w.pt = el.style.top;
+      w.pw = el.style.width;
+      w.ph = el.style.height;
+      w.max = true;
+      el.style.left = '0px';
+      el.style.top = '0px';
+      el.style.width = '100%';
+      el.style.height = '100%';
+    }
+  }
+
+  function renderApps() {
+    const el = U.$('apps');
+    el.innerHTML = '';
+    State.windows.forEach(w => {
+      const d = document.createElement('div');
+      d.className = 'app' + (w.el.classList.contains('act') && !w.min ? ' act' : '');
+      d.title = w.title;
+      d.innerHTML = '<i class="fas ' + (w.icon || 'fa-window-maximize') + '"></i>';
+      d.onclick = () => {
+        if (w.min) restore(w);
+        else if (w.el.classList.contains('act')) minimize(w);
+        else focus(w);
+      };
+      d.oncontextmenu = e => {
+        e.preventDefault();
+        e.stopPropagation();
+        CUI5.ContextMenu.show(e.clientX, e.clientY, [
+          { i: 'fa-window-restore', l: '恢复', a: () => restore(w) },
+          { i: 'fa-window-minimize', l: '最小化', a: () => minimize(w) },
+          { sep: 1 },
+          { i: 'fa-times', l: '关闭', a: () => close(w) }
+        ]);
+      };
+      el.appendChild(d);
     });
   }
-}
+
+  return { open, focus, minimize, restore, close, toggleMax, renderApps };
+})();
 
 /* ============================================================
- * 模块 19：时钟
+ * 0034-JS · Viewer 文件查看器
  * ============================================================ */
-function updateClock(){
-  const now = new Date();
-  const hh = String(now.getHours()).padStart(2, '0');
-  const mm = String(now.getMinutes()).padStart(2, '0');
-  const ss = String(now.getSeconds()).padStart(2, '0');
-  $('clockT').textContent = hh + ':' + mm + ':' + ss;
-  $('clockD').textContent =
-    now.getFullYear() + '.' +
-    String(now.getMonth() + 1).padStart(2, '0') + '.' +
-    String(now.getDate()).padStart(2, '0');
-}
+CUI5.Viewer = (() => {
+  const State = CUI5.State;
+  const U = CUI5.Utils;
+  const W = CUI5.Window;
+
+  function open(f) {
+    if (!f) return;
+    CUI5.Store.addRecent(f.name);
+
+    const t = f.type || '', n = f.name || '';
+    const base = { id: 'file:' + f.id, title: f.name, icon: CUI5.Files.iconFor(f), w: 680, h: 480 };
+
+    if (t.startsWith('image/')) {
+      const w = W.open(Object.assign({}, base, {
+        icon: 'fa-image', w: 760, h: 540,
+        render(body) {
+          body.style.cssText = 'display:flex;align-items:center;justify-content:center';
+          const url = URL.createObjectURL(f.data);
+          body._url = url;
+          const img = document.createElement('img');
+          img.className = 'vi';
+          img.src = url;
+          img.alt = f.name;
+          body.appendChild(img);
+        }
+      }));
+      w.onClose = () => { if (w.body._url) URL.revokeObjectURL(w.body._url); };
+      return;
+    }
+
+    if (t.startsWith('video/')) {
+      const w = W.open(Object.assign({}, base, {
+        icon: 'fa-file-video', w: 760, h: 500,
+        render(body) {
+          const url = URL.createObjectURL(f.data);
+          body._url = url;
+          const v = document.createElement('video');
+          v.className = 'vv';
+          v.src = url;
+          v.controls = true;
+          v.playsInline = true;
+          v.volume = State.muted ? 0 : State.volume / 100;
+          body.appendChild(v);
+        }
+      }));
+      w.onClose = () => { if (w.body._url) URL.revokeObjectURL(w.body._url); };
+      return;
+    }
+
+    if (t.startsWith('audio/')) {
+      const w = W.open(Object.assign({}, base, {
+        icon: 'fa-file-audio', w: 480, h: 260,
+        render(body) {
+          body.innerHTML =
+            '<div style="text-align:center;padding:14px 0">' +
+              '<i class="fas fa-music" style="font-size:42px;color:#6e9eff"></i>' +
+              '<div style="margin-top:12px;font-size:13px;word-break:break-all">' + U.esc(f.name) + '</div>' +
+            '</div>';
+          const url = URL.createObjectURL(f.data);
+          body._url = url;
+          const a = document.createElement('audio');
+          a.className = 'va';
+          a.src = url;
+          a.controls = true;
+          a.volume = State.muted ? 0 : State.volume / 100;
+          body.appendChild(a);
+        }
+      }));
+      w.onClose = () => { if (w.body._url) URL.revokeObjectURL(w.body._url); };
+      return;
+    }
+
+    if (t.startsWith('text/') || /\.(txt|md|json|js|css|html?|xml|csv|log|ini|ya?ml)$/i.test(n)) {
+      const w = W.open(Object.assign({}, base, { icon: 'fa-file-lines' }));
+      w.body.innerHTML = '<div style="padding:16px;color:#9aaec9">正在读取…</div>';
+      f.data.text().then(txt => {
+        const lim = txt.length > 300000 ? txt.slice(0, 300000) + '\n\n……（文件过大，已截断）' : txt;
+        w.body.innerHTML = '';
+        const pre = document.createElement('pre');
+        pre.className = 'vt';
+        pre.textContent = lim || '（空文件）';
+        w.body.appendChild(pre);
+      }).catch(() => {
+        w.body.innerHTML = '<div class="uns">无法读取</div>';
+      });
+      return;
+    }
+
+    W.open(Object.assign({}, base, {
+      icon: CUI5.Files.iconFor(f), w: 440, h: 260,
+      render(body) {
+        body.innerHTML =
+          '<div class="uns">' +
+            '<i class="fas ' + CUI5.Files.iconFor(f) + '" style="font-size:44px;color:#6e9eff;display:block;margin-bottom:14px"></i>' +
+            '暂不支持预览<br>' +
+            '<span style="font-size:12px;opacity:.7">' + U.esc(f.name) + '</span><br><br>' +
+            '<button class="ab pri" id="dlBtn">下载文件</button>' +
+          '</div>';
+        body.querySelector('#dlBtn').onclick = () => CUI5.Files.download(f);
+      }
+    }));
+  }
+
+  return { open };
+})();
 
 /* ============================================================
- * 模块 20：事件绑定
+ * 0035-JS · Files 文件
  * ============================================================ */
-function bind(){
+CUI5.Files = (() => {
+  const DB = CUI5.DB;
+  const State = CUI5.State;
+  const U = CUI5.Utils;
 
-  /* --- 任务栏 --- */
-  $('startBtn').onclick = e => { e.stopPropagation(); toggleStart(); };
-  $('searchBtn').onclick = e => { e.stopPropagation(); openSearch(); };
-  $('mtBtn').onclick = e => { e.stopPropagation(); openMt(); };
-  $('trayVol').onclick = e => {
-    e.stopPropagation();
-    const show = !$('volP').classList.contains('show');
-    closeAll(show ? 'volume' : null);
-    $('volP').classList.toggle('show', show);
-  };
-  $('trayTime').onclick = () => toast(new Date().toLocaleString('zh-CN'));
+  function iconFor(f) {
+    const t = f.type || '', n = f.name || '';
+    if (t.startsWith('image/')) return 'fa-file-image';
+    if (t.startsWith('video/')) return 'fa-file-video';
+    if (t.startsWith('audio/')) return 'fa-file-audio';
+    if (t.startsWith('text/') || /\.(txt|md|json|js|css|html?|xml|csv|log|ini|ya?ml)$/i.test(n)) return 'fa-file-lines';
+    return 'fa-file';
+  }
 
-  /* --- 开始菜单 --- */
-  $('startSearch').onclick = () => { closeStart(); openSearch(); };
-  $('sPowerBtn').onclick = e => {
-    e.stopPropagation();
-    $('sPower').classList.toggle('show');
-  };
-  $('sPower').addEventListener('click', e => {
+  async function load() {
+    State.files = (await DB.files.all()).sort((a, b) => (a.created || 0) - (b.created || 0));
+    renderIcons();
+    CUI5.StartMenu.renderRecent();
+    U.$('fcount').textContent = '当前共 ' + State.files.length + ' 个文件';
+  }
+
+  function renderIcons() {
+    const el = U.$('icons');
+    if (!State.files.length) {
+      el.innerHTML = '<div class="empty-tip">桌面暂无文件<br>双击此处导入，或右键选择「导入文件」</div>';
+      return;
+    }
+    el.innerHTML = '';
+    State.files.forEach(f => {
+      const d = document.createElement('div');
+      d.className = 'icon';
+      d.dataset.id = f.id;
+
+      let thumb;
+      if ((f.type || '').startsWith('image/')) {
+        try {
+          if (!f._url) f._url = URL.createObjectURL(f.data);
+          thumb = '<img src="' + f._url + '" alt="">';
+        } catch (e) {
+          thumb = '<i class="fas fa-file-image"></i>';
+        }
+      } else {
+        thumb = '<i class="fas ' + iconFor(f) + '"></i>';
+      }
+
+      d.innerHTML = '<div class="t">' + thumb + '</div><div class="n">' + U.esc(f.name) + '</div>';
+      d.title = f.name;
+
+      d.onclick = e => {
+        e.stopPropagation();
+        document.querySelectorAll('.icon.sel').forEach(x => x.classList.remove('sel'));
+        d.classList.add('sel');
+      };
+      d.ondblclick = e => { e.stopPropagation(); CUI5.Viewer.open(f); };
+      d.oncontextmenu = e => {
+        e.preventDefault();
+        e.stopPropagation();
+        document.querySelectorAll('.icon.sel').forEach(x => x.classList.remove('sel'));
+        d.classList.add('sel');
+        CUI5.ContextMenu.show(e.clientX, e.clientY, [
+          { i: 'fa-folder-open', l: '打开', a: () => CUI5.Viewer.open(f) },
+          { i: 'fa-download', l: '下载', a: () => download(f) },
+          { sep: 1 },
+          { i: 'fa-trash', l: '删除', a: () => del(f) }
+        ]);
+      };
+      el.appendChild(d);
+    });
+  }
+
+  async function importFiles(list) {
+    if (!list || !list.length) return;
+    let n = 0;
+    for (const f of list) {
+      const ok = await DB.files.put({
+        id: 'f' + Date.now() + Math.random().toString(36).slice(2, 8),
+        name: f.name,
+        type: f.type || '',
+        data: f,
+        created: Date.now()
+      });
+      if (ok) n++;
+    }
+    await load();
+    U.toast(n ? '已导入 ' + n + ' 个文件' : '导入失败');
+  }
+
+  async function del(f) {
+    if (!confirm('确定删除「' + f.name + '」？')) return;
+    await DB.files.del(f.id);
+    const w = State.windows.get('file:' + f.id);
+    if (w) CUI5.Window.close(w);
+    await load();
+    U.toast('已删除');
+  }
+
+  function download(f) {
+    try {
+      const url = URL.createObjectURL(f.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = f.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 10000);
+    } catch (e) {
+      U.toast('下载失败');
+    }
+  }
+
+  return { iconFor, load, renderIcons, importFiles, del, download };
+})();
+
+/* ============================================================
+ * 0036-JS · StartMenu 开始菜单 / 最近打开
+ * ============================================================ */
+CUI5.StartMenu = (() => {
+  const Store = CUI5.Store;
+  const State = CUI5.State;
+  const U = CUI5.Utils;
+
+  function init() {
+    U.$('startBtn').onclick = e => { e.stopPropagation(); toggle(); };
+    U.$('startSearch').onclick = () => { close(); CUI5.Search.open(); };
+    U.$('sPowerBtn').onclick = e => {
+      e.stopPropagation();
+      U.$('sPower').classList.toggle('show');
+    };
+    U.$('sPower').addEventListener('click', onPowerClick);
+  }
+
+  function onPowerClick(e) {
     const it = e.target.closest('.pi');
-    if(!it) return;
+    if (!it) return;
     e.stopPropagation();
-    closeStart();
+    close();
     const a = it.dataset.a;
-    if(a === 'reload'){
+    if (a === 'reload') {
       location.reload();
-    } else if(a === 'settings'){
-      openSettings();
-    } else if(a === 'reset'){
-      if(confirm('初始化桌面？将删除所有文件及设置。')){
-        Promise.all([DB.files.clear(), DB.wall.clear()]).then(() => {
-          Store.del('cui4_prefs');
+    } else if (a === 'settings') {
+      CUI5.SettingsPanel.open();
+    } else if (a === 'reset') {
+      if (confirm('初始化桌面？将删除所有文件及设置。')) {
+        Promise.all([CUI5.DB.files.clear(), CUI5.DB.wall.clear()]).then(() => {
+          CUI5.Storage.remove(CUI5.Config.PREF_KEY);
           location.reload();
         });
       }
     }
-  });
+  }
 
-  /* --- 音量 --- */
-  $('volS').oninput = e => {
-    state.volume = parseInt(e.target.value, 10) || 0;
-    Store.set('cui4_vol', state.volume);
-    if(state.muted){ state.muted = false; Store.set('cui4_muted', '0'); }
-    applyVolUI();
-  };
-  $('volS').onchange = () => beep();
-  $('mute').onclick = e => {
-    e.stopPropagation();
-    state.muted = !state.muted;
-    Store.set('cui4_muted', state.muted ? '1' : '0');
-    applyVolUI();
-    if(!state.muted) beep();
-  };
-
-  /* --- 搜索 --- */
-  $('si').oninput = e => renderSearch(e.target.value);
-  $('si').onkeydown = e => {
-    if(e.key === 'Enter'){
-      const first = $('sr').firstElementChild;
-      if(first && first.classList.contains('sri')) first.click();
-    } else if(e.key === 'Escape'){
-      $('searchBox').classList.remove('show');
+  function toggle(force) {
+    const show = typeof force === 'boolean' ? force : !U.$('start').classList.contains('show');
+    CUI5.Popups.closeAll(show ? 'start' : null);
+    U.$('start').classList.toggle('show', show);
+    if (!show) U.$('sPower').classList.remove('show');
+    if (show) {
+      renderRecent();
+      U.$('sUser').textContent = Store.prefs.userName || 'CUI5 USER';
     }
-  };
+  }
 
-  /* --- 设置弹窗 --- */
-  $('setClose').onclick = () => $('setM').classList.remove('show');
-  $('tgBtn').onclick = e => {
-    const b = e.target.closest('.tb');
-    if(!b) return;
-    state.prefs.taskbar = b.dataset.v;
-    savePrefs();
-    applyTaskbar();
-    syncSettings();
-  };
-  $('bgUp').onchange = e => { setWallpaper(e.target.files[0]); e.target.value = ''; };
-  $('bgReset').onclick = resetWallpaper;
-  $('fileUp').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
-  $('refreshBtn').onclick = async () => { await loadFiles(); toast('已刷新'); };
-  $('clearBtn').onclick = async () => {
-    if(!state.files.length){ toast('桌面已经是空的'); return; }
-    if(!confirm('清除桌面所有文件？')) return;
-    await DB.files.clear();
-    state.prefs.recent = [];
-    savePrefs();
-    await loadFiles();
-    toast('已清除');
-  };
-
-  /* --- 隐藏输入 --- */
-  $('fileIn').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
-  $('bgIn').onchange = e => { setWallpaper(e.target.files[0]); e.target.value = ''; };
-
-  /* --- 桌面右键 --- */
-  $('desktop').addEventListener('contextmenu', e => {
-    if(e.target.closest('.win,.taskbar,.icon,#start,#volP,#searchBox,#setM,#ctx,#mt')) return;
-    e.preventDefault();
-    showCtx(e.clientX, e.clientY, [
-      { i:'fa-rotate', l:'刷新桌面', a: async () => { await loadFiles(); toast('已刷新'); } },
-      { i:'fa-file-import', l:'导入文件', a:() => $('fileIn').click() },
-      { i:'fa-image', l:'更换壁纸', a:() => $('bgIn').click() },
-      { sep:1 },
-      { i:'fa-th-large', l:'多任务视图', a: openMt },
-      { i:'fa-cog', l:'桌面设置', a: openSettings }
-    ]);
-  });
-
-  /* --- 桌面图标空白区域 --- */
-  $('icons').addEventListener('click', e => {
-    if(!e.target.closest('.icon')){
-      document.querySelectorAll('.icon.sel').forEach(x => x.classList.remove('sel'));
-    }
-  });
-  $('icons').addEventListener('dblclick', e => {
-    if(!e.target.closest('.icon')) $('fileIn').click();
-  });
-
-  /* --- 任务栏右键 --- */
-  $('taskbar').addEventListener('contextmenu', e => {
-    if(e.target.closest('.app')) return;
-    e.preventDefault();
-    showCtx(e.clientX, e.clientY, [
-      { i:'fa-arrow-up', l:'任务栏置顶', a:() => {
-        state.prefs.taskbar = 'top'; savePrefs(); applyTaskbar(); syncSettings();
-      }},
-      { i:'fa-arrow-down', l:'任务栏置底', a:() => {
-        state.prefs.taskbar = 'bottom'; savePrefs(); applyTaskbar(); syncSettings();
-      }},
-      { sep:1 },
-      { i:'fa-cog', l:'桌面设置', a: openSettings }
-    ]);
-  });
-
-  /* --- 点击外部关闭弹层 --- */
-  document.addEventListener('pointerdown', e => {
-    const t = e.target;
-    if(!t.closest('#start') && !t.closest('#startBtn')) closeStart();
-    if(!t.closest('#volP') && !t.closest('#trayVol')) $('volP').classList.remove('show');
-    if(!t.closest('#searchBox') && !t.closest('#searchBtn') && !t.closest('#startSearch')){
-      $('searchBox').classList.remove('show');
-    }
-    if(!t.closest('#setM')) $('setM').classList.remove('show');
-    if(!t.closest('#ctx')) $('ctx').classList.remove('show');
-  });
-
-  /* --- 快捷键 --- */
-  document.addEventListener('keydown', e => {
-    const inp = e.target.matches('input,textarea,select,[contenteditable]');
-    if(e.key === 'Escape'){
-      closeAll(null);
-      if(inp) e.target.blur();
+  function renderRecent() {
+    const list = Store.prefs.recent || [];
+    const el = U.$('recent');
+    if (!list.length) {
+      el.innerHTML = '<div class="emp" style="font-size:12px;padding:10px 8px">暂无最近打开记录</div>';
       return;
     }
-    if(inp) return;
-    if(e.key === '/' || (e.ctrlKey && e.key.toLowerCase() === 'f')){
-      e.preventDefault();
-      openSearch();
-    } else if(e.key === 'F5'){
-      e.preventDefault();
-      loadFiles().then(() => toast('已刷新'));
-    }
-  });
-
-  /* --- 窗口自适应 --- */
-  window.addEventListener('resize', () => {
-    state.windows.forEach(w => {
-      if(w.max) return;
-      const r = w.el.getBoundingClientRect();
-      if(r.right > innerWidth) w.el.style.left = Math.max(0, innerWidth - r.width - 12) + 'px';
-      if(r.bottom > innerHeight) w.el.style.top = Math.max(0, innerHeight - r.height - 60) + 'px';
+    el.innerHTML = list.map(n => {
+      const f = State.files.find(x => x.name === n);
+      return '<div class="ri"><i class="fas ' + (f ? CUI5.Files.iconFor(f) : 'fa-clock-rotate-left') + '"></i>' +
+             '<span>' + U.esc(n) + '</span></div>';
+    }).join('');
+    [...el.children].forEach((c, i) => {
+      c.onclick = () => {
+        close();
+        const f = State.files.find(x => x.name === list[i]);
+        if (f) CUI5.Viewer.open(f); else U.toast('文件已不存在');
+      };
     });
-  });
-}
+  }
+
+  function close() {
+    U.$('start').classList.remove('show');
+    U.$('sPower').classList.remove('show');
+  }
+
+  return { init, toggle, renderRecent, close };
+})();
 
 /* ============================================================
- * 模块 21：初始化
+ * 0037-JS · Volume 音量
  * ============================================================ */
-async function init(){
-  applyTaskbar();
-  applyVolUI();
-  bind();
-  await loadWallpaper();
-  await loadFiles();
-  updateClock();
-  setInterval(updateClock, 1000);
-  console.log('%c CUI4 Desktop Ready ', 'background:#4a6fa5;color:#fff;padding:4px 10px;border-radius:4px');
-}
+CUI5.Volume = (() => {
+  const CFG = CUI5.Config;
+  const State = CUI5.State;
+  const Storage = CUI5.Storage;
+  const U = CUI5.Utils;
 
-if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-else init();
+  function init() {
+    U.$('trayVol').onclick = e => { e.stopPropagation(); togglePanel(); };
+    U.$('mute').onclick = e => { e.stopPropagation(); toggleMute(); };
+    U.$('volS').oninput = e => setVolume(parseInt(e.target.value, 10) || 0);
+    U.$('volS').onchange = () => CUI5.Audio.beep();
+    applyUI();
+  }
 
+  function applyUI() {
+    U.$('volS').value = State.volume;
+    U.$('vpct').textContent = State.volume + '%';
+    const icon = (State.muted || State.volume === 0)
+      ? 'fa-volume-mute'
+      : (State.volume < 50 ? 'fa-volume-down' : 'fa-volume-up');
+    U.$('volIcon').className = 'fas ' + icon;
+    U.$('muteIcon').className = 'fas ' + icon;
+    U.$('mute').classList.toggle('mut', State.muted || State.volume === 0);
+  }
+
+  function setVolume(v) {
+    State.volume = v;
+    Storage.write(CFG.VOL_KEY, v);
+    if (State.muted) { State.muted = false; Storage.write(CFG.MUTED_KEY, 0); }
+    applyUI();
+  }
+
+  function toggleMute() {
+    State.muted = !State.muted;
+    Storage.write(CFG.MUTED_KEY, State.muted ? 1 : 0);
+    applyUI();
+    if (!State.muted) CUI5.Audio.beep();
+  }
+
+  function togglePanel() {
+    const show = !U.$('volP').classList.contains('show');
+    CUI5.Popups.closeAll(show ? 'volume' : null);
+    U.$('volP').classList.toggle('show', show);
+  }
+
+  function close() { U.$('volP').classList.remove('show'); }
+
+  return { init, applyUI, setVolume, toggleMute, togglePanel, close };
 })();
+
+/* ============================================================
+ * 0038-JS · Search 桌面搜索
+ * ============================================================ */
+CUI5.Search = (() => {
+  const State = CUI5.State;
+  const U = CUI5.Utils;
+
+  function init() {
+    U.$('searchBtn').onclick = e => { e.stopPropagation(); open(); };
+    U.$('si').oninput = e => render(e.target.value);
+    U.$('si').onkeydown = e => {
+      if (e.key === 'Enter') {
+        const first = U.$('sr').firstElementChild;
+        if (first && first.classList.contains('sri')) first.click();
+      } else if (e.key === 'Escape') {
+        close();
+      }
+    };
+  }
+
+  function apps() {
+    return [
+      { n: '桌面设置', i: 'fa-cog', a: () => CUI5.SettingsPanel.open() },
+      { n: '多任务视图', i: 'fa-th-large', a: () => CUI5.Multitask.open() },
+      { n: '关于 CUI5-OS', i: 'fa-circle-info', a: () => CUI5.About.open() },
+      { n: '导入文件', i: 'fa-file-import', a: () => U.$('fileIn').click() },
+      { n: '更换壁纸', i: 'fa-image', a: () => U.$('bgIn').click() },
+      { n: '切换全屏', i: 'fa-expand', a: () => CUI5.Fullscreen.toggle() }
+    ];
+  }
+
+  function open() {
+    CUI5.Popups.closeAll('search');
+    U.$('searchBox').classList.add('show');
+    U.$('si').value = '';
+    render('');
+    setTimeout(() => { try { U.$('si').focus(); } catch (e) {} }, 40);
+  }
+
+  function render(q) {
+    const query = (q || '').trim().toLowerCase();
+    const appList = apps().filter(a => !query || a.n.toLowerCase().includes(query));
+    const fileList = State.files
+      .filter(f => !query || f.name.toLowerCase().includes(query))
+      .map(f => ({ n: f.name, i: CUI5.Files.iconFor(f), a: () => CUI5.Viewer.open(f) }));
+    const list = [...appList, ...fileList].slice(0, 40);
+    const el = U.$('sr');
+
+    if (!list.length) {
+      el.innerHTML = '<div class="emp">没有找到匹配项</div>';
+      return;
+    }
+    el.innerHTML = list.map(a =>
+      '<div class="sri"><i class="fas ' + a.i + '"></i><span>' + U.esc(a.n) + '</span></div>'
+    ).join('');
+    [...el.children].forEach((c, i) => {
+      c.onclick = () => { close(); list[i].a(); };
+    });
+  }
+
+  function close() { U.$('searchBox').classList.remove('show'); }
+
+  return { init, open, render, close };
+})();
+
+/* ============================================================
+ * 0039-JS · Multitask 多任务视图
+ * ============================================================ */
+CUI5.Multitask = (() => {
+  const State = CUI5.State;
+  const U = CUI5.Utils;
+
+  function init() {
+    U.$('mtBtn').onclick = e => { e.stopPropagation(); open(); };
+  }
+
+  function open() {
+    CUI5.Popups.closeAll('multitask');
+    const g = U.$('mtg');
+    if (!State.windows.size) {
+      g.innerHTML = '<div class="emp" style="grid-column:1/-1;padding:60px 0">当前没有打开的窗口</div>';
+    } else {
+      g.innerHTML = '';
+      State.windows.forEach(w => {
+        const c = document.createElement('div');
+        c.className = 'mtc';
+        c.innerHTML =
+          '<i class="fas ' + (w.icon || 'fa-window-maximize') + '"></i>' +
+          '<span>' + U.esc(w.title) + '</span>';
+        c.onclick = () => {
+          U.$('mt').classList.remove('show');
+          CUI5.Window.restore(w);
+        };
+        g.appendChild(c);
+      });
+    }
+    U.$('mt').classList.add('show');
+  }
+
+  function close() { U.$('mt').classList.remove('show'); }
+
+  return { init, open, close };
+})();
+
+/* ============================================================
+ * 0040-JS · ContextMenu 右键菜单
+ * ============================================================ */
+CUI5.ContextMenu = (() => {
+  const U = CUI5.Utils;
+
+  function show(x, y, items) {
+    CUI5.Popups.closeAll('context');
+    const el = U.$('ctx');
+    el.innerHTML = items.map(it =>
+      it.sep ? '<div class="csep"></div>'
+             : '<div class="ci"><i class="fas ' + (it.i || 'fa-circle') + '"></i><span>' + U.esc(it.l) + '</span></div>'
+    ).join('');
+
+    [...el.children].forEach((c, i) => {
+      if (items[i].sep) return;
+      c.onclick = e => {
+        e.stopPropagation();
+        el.classList.remove('show');
+        try { items[i].a(); } catch (err) { console.error(err); }
+      };
+    });
+
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.classList.add('show');
+
+    const r = el.getBoundingClientRect();
+    if (r.right > innerWidth - 4) el.style.left = Math.max(4, x - r.width) + 'px';
+    if (r.bottom > innerHeight - 4) el.style.top = Math.max(4, y - r.height) + 'px';
+  }
+
+  function hide() { U.$('ctx').classList.remove('show'); }
+
+  return { show, hide };
+})();
+
+/* ============================================================
+ * 0041-JS · Popups 统一关闭弹层
+ * ============================================================ */
+CUI5.Popups = (() => {
+  const U = CUI5.Utils;
+
+  const GROUPS = {
+    start: ['start', 'sPower'],
+    volume: ['volP'],
+    search: ['searchBox'],
+    settings: ['setM'],
+    multitask: ['mt'],
+    context: ['ctx']
+  };
+
+  function closeAll(except) {
+    for (const k in GROUPS) {
+      if (k === except) continue;
+      GROUPS[k].forEach(id => {
+        const e = U.$(id);
+        if (e) e.classList.remove('show');
+      });
+    }
+  }
+
+  return { closeAll };
+})();
+
+/* ============================================================
+ * 0042-JS · SettingsPanel 设置弹窗
+ * ============================================================ */
+CUI5.SettingsPanel = (() => {
+  const CFG = CUI5.Config;
+  const State = CUI5.State;
+  const Store = CUI5.Store;
+  const U = CUI5.Utils;
+
+  function init() {
+    U.$('setClose').onclick = () => close();
+
+    const userIn = U.$('userIn');
+    userIn.oninput = () => {
+      const v = userIn.value.trim();
+      Store.set('userName', v);
+      U.$('sUser').textContent = v || 'CUI5 USER';
+    };
+    userIn.onblur = () => {
+      if (!userIn.value.trim()) {
+        userIn.value = '';
+        U.$('sUser').textContent = 'CUI5 USER';
+      }
+    };
+
+    U.$('tgBtn').onclick = e => {
+      const b = e.target.closest('.tb');
+      if (!b) return;
+      Store.set('taskbar', b.dataset.v);
+      CUI5.Taskbar.apply();
+      sync();
+    };
+
+    U.$('bgUp').onchange = e => { CUI5.Wallpaper.set(e.target.files[0]); e.target.value = ''; };
+    U.$('bgReset').onclick = () => CUI5.Wallpaper.reset();
+    U.$('fileUp').onchange = e => { CUI5.Files.importFiles(e.target.files); e.target.value = ''; };
+
+    U.$('refreshBtn').onclick = async () => {
+      await CUI5.Files.load();
+      U.toast('已刷新');
+    };
+
+    U.$('clearBtn').onclick = async () => {
+      if (!State.files.length) { U.toast('桌面已经是空的'); return; }
+      if (!confirm('清除桌面所有文件？')) return;
+      await CUI5.DB.files.clear();
+      Store.clearRecent();
+      await CUI5.Files.load();
+      U.toast('已清除');
+    };
+  }
+
+  function open() {
+    CUI5.Popups.closeAll('settings');
+    U.$('setM').classList.add('show');
+    sync();
+  }
+
+  function close() { U.$('setM').classList.remove('show'); }
+
+  function sync() {
+    U.$('tgBtn').querySelectorAll('.tb').forEach(b => {
+      b.classList.toggle('act', b.dataset.v === Store.prefs.taskbar);
+    });
+    U.$('userIn').value = Store.prefs.userName || '';
+    U.$('fcount').textContent = '当前共 ' + State.files.length + ' 个文件';
+  }
+
+  return { init, open, close, sync };
+})();
+
+/* ============================================================
+ * 0043-JS · About 关于
+ * ============================================================ */
+CUI5.About = (() => {
+  function open() {
+    CUI5.Store.addRecent('关于 CUI5-OS');
+    CUI5.Window.open({
+      id: 'about',
+      title: '关于 CUI5-OS',
+      icon: 'fa-circle-info',
+      w: 440, h: 300,
+      render(body) {
+        body.innerHTML =
+          '<div class="about">' +
+            '<div class="logo">CUI5-OS</div>' +
+            '<div style="font-size:13px">桌面模式 · 精简版</div>' +
+            '<div style="font-size:12px;color:#9aaec9;line-height:1.9">' +
+              '双击桌面图标打开文件<br>' +
+              '右键桌面可导入文件 / 更换壁纸<br>' +
+              '拖拽窗口标题栏可移动窗口<br>' +
+              'F11 或 Delete 键切换全屏' +
+            '</div>' +
+          '</div>';
+      }
+    });
+  }
+
+  return { open };
+})();
+
+/* ============================================================
+ * 0044-JS · Taskbar 任务栏
+ * ============================================================ */
+CUI5.Taskbar = (() => {
+  const Store = CUI5.Store;
+  const U = CUI5.Utils;
+
+  function init() {
+    U.$('trayTime').onclick = () => U.toast(new Date().toLocaleString('zh-CN'));
+
+    U.$('taskbar').addEventListener('contextmenu', e => {
+      if (e.target.closest('.app')) return;
+      e.preventDefault();
+      CUI5.ContextMenu.show(e.clientX, e.clientY, [
+        { i: 'fa-arrow-up', l: '任务栏置顶', a: () => {
+          Store.set('taskbar', 'top'); apply(); CUI5.SettingsPanel.sync();
+        }},
+        { i: 'fa-arrow-down', l: '任务栏置底', a: () => {
+          Store.set('taskbar', 'bottom'); apply(); CUI5.SettingsPanel.sync();
+        }},
+        { sep: 1 },
+        { i: 'fa-expand', l: '切换全屏', a: () => CUI5.Fullscreen.toggle() },
+        { i: 'fa-cog', l: '桌面设置', a: () => CUI5.SettingsPanel.open() }
+      ]);
+    });
+  }
+
+  function apply() {
+    document.body.classList.toggle('tb-top', Store.prefs.taskbar === 'top');
+  }
+
+  return { init, apply };
+})();
+
+/* ============================================================
+ * 0045-JS · Clock 时钟（任务栏 + 背景大时钟）
+ * ============================================================ */
+CUI5.Clock = (() => {
+  const U = CUI5.Utils;
+
+  function update() {
+    const now = new Date();
+    const hh = U.pad2(now.getHours());
+    const mm = U.pad2(now.getMinutes());
+    const ss = U.pad2(now.getSeconds());
+    const ymd = now.getFullYear() + ':' + U.pad2(now.getMonth() + 1) + ':' + U.pad2(now.getDate());
+
+    U.$('clockT').textContent = hh + ':' + mm + ':' + ss;
+    U.$('clockD').textContent =
+      now.getFullYear() + '.' + U.pad2(now.getMonth() + 1) + '.' + U.pad2(now.getDate());
+
+    const bt = U.$('bgClockT');
+    const bd = U.$('bgClockD');
+    if (bt) bt.textContent = hh + ':' + mm + ':' + ss;
+    if (bd) bd.textContent = ymd;
+  }
+
+  function start() {
+    update();
+    setInterval(update, 1000);
+  }
+
+  return { update, start };
+})();
+
+/* ============================================================
+ * 0046-JS · Desktop 桌面交互
+ * ============================================================ */
+CUI5.Desktop = (() => {
+  const U = CUI5.Utils;
+
+  function init() {
+    U.$('fileIn').onchange = e => { CUI5.Files.importFiles(e.target.files); e.target.value = ''; };
+    U.$('bgIn').onchange = e => { CUI5.Wallpaper.set(e.target.files[0]); e.target.value = ''; };
+
+    U.$('desktop').addEventListener('contextmenu', e => {
+      if (e.target.closest('.win,.taskbar,.icon,#start,#volP,#searchBox,#setM,#ctx,#mt')) return;
+      e.preventDefault();
+      CUI5.ContextMenu.show(e.clientX, e.clientY, [
+        { i: 'fa-rotate', l: '刷新桌面', a: async () => { await CUI5.Files.load(); U.toast('已刷新'); } },
+        { i: 'fa-file-import', l: '导入文件', a: () => U.$('fileIn').click() },
+        { i: 'fa-image', l: '更换壁纸', a: () => U.$('bgIn').click() },
+        { sep: 1 },
+        { i: 'fa-expand', l: '切换全屏', a: () => CUI5.Fullscreen.toggle() },
+        { i: 'fa-th-large', l: '多任务视图', a: () => CUI5.Multitask.open() },
+        { i: 'fa-cog', l: '桌面设置', a: () => CUI5.SettingsPanel.open() }
+      ]);
+    });
+
+    U.$('icons').addEventListener('click', e => {
+      if (!e.target.closest('.icon')) {
+        document.querySelectorAll('.icon.sel').forEach(x => x.classList.remove('sel'));
+      }
+    });
+    U.$('icons').addEventListener('dblclick', e => {
+      if (!e.target.closest('.icon')) U.$('fileIn').click();
+    });
+  }
+
+  return { init };
+})();
+
+/* ============================================================
+ * 0047-JS · Fullscreen 全屏（F11 / Delete / 任务栏按钮）
+ * ============================================================ */
+CUI5.Fullscreen = (() => {
+  const U = CUI5.Utils;
+  const doc = document;
+  const root = doc.documentElement;
+
+  function isActive() {
+    return !!(doc.fullscreenElement || doc.webkitFullscreenElement || doc.msFullscreenElement);
+  }
+
+  function request() {
+    const fn = root.requestFullscreen || root.webkitRequestFullscreen || root.msRequestFullscreen;
+    if (!fn) { U.toast('当前环境不支持全屏'); return; }
+    try {
+      const r = fn.call(root);
+      if (r && typeof r.catch === 'function') r.catch(() => U.toast('全屏被浏览器拒绝'));
+    } catch (e) { U.toast('全屏失败'); }
+  }
+
+  function exit() {
+    const fn = doc.exitFullscreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
+    if (!fn) return;
+    try {
+      const r = fn.call(doc);
+      if (r && typeof r.catch === 'function') r.catch(() => {});
+    } catch (e) {}
+  }
+
+  function toggle() {
+    if (isActive()) exit(); else request();
+  }
+
+  function updateUI() {
+    const i = U.$('fsIcon');
+    if (i) i.className = 'fas ' + (isActive() ? 'fa-compress' : 'fa-expand');
+    const t = U.$('trayFs');
+    if (t) t.title = isActive() ? '退出全屏 (F11 / Delete)' : '全屏 (F11 / Delete)';
+  }
+
+  function init() {
+    const btn = U.$('trayFs');
+    if (btn) btn.onclick = e => { e.stopPropagation(); toggle(); };
+
+    ['fullscreenchange', 'webkitfullscreenchange', 'msfullscreenchange'].forEach(ev =>
+      doc.addEventListener(ev, updateUI)
+    );
+    updateUI();
+  }
+
+  return { init, toggle, request, exit, isActive, updateUI };
+})();
+
+/* ============================================================
+ * 0048-JS · Global 全局事件
+ * ============================================================ */
+CUI5.Global = (() => {
+  const State = CUI5.State;
+  const U = CUI5.Utils;
+
+  function init() {
+    document.addEventListener('pointerdown', e => {
+      const t = e.target;
+      if (!t.closest('#start') && !t.closest('#startBtn')) CUI5.StartMenu.close();
+      if (!t.closest('#volP') && !t.closest('#trayVol')) CUI5.Volume.close();
+      if (!t.closest('#searchBox') && !t.closest('#searchBtn') && !t.closest('#startSearch')) CUI5.Search.close();
+      if (!t.closest('#setM')) CUI5.SettingsPanel.close();
+      if (!t.closest('#ctx')) CUI5.ContextMenu.hide();
+    });
+
+    document.addEventListener('keydown', e => {
+      const inp = e.target.matches('input,textarea,select,[contenteditable]');
+      if (e.key === 'Escape') {
+        CUI5.Popups.closeAll(null);
+        if (inp) e.target.blur();
+        return;
+      }
+      if (inp) return;
+
+      if (e.key === 'F11' || e.key === 'Delete') {
+        e.preventDefault();
+        CUI5.Fullscreen.toggle();
+        return;
+      }
+
+      if (e.key === '/' || (e.ctrlKey && e.key.toLowerCase() === 'f')) {
+        e.preventDefault();
+        CUI5.Search.open();
+      } else if (e.key === 'F5') {
+        e.preventDefault();
+        CUI5.Files.load().then(() => U.toast('已刷新'));
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      State.windows.forEach(w => {
+        if (w.max) return;
+        const r = w.el.getBoundingClientRect();
+        if (r.right > innerWidth) w.el.style.left = Math.max(0, innerWidth - r.width - 12) + 'px';
+        if (r.bottom > innerHeight) w.el.style.top = Math.max(0, innerHeight - r.height - 60) + 'px';
+      });
+    });
+  }
+
+  return { init };
+})();
+
+/* ============================================================
+ * 0049-JS · Idle 空闲检测 → 最小化 → 跳转
+ * ============================================================ */
+CUI5.Idle = (() => {
+  const CFG = CUI5.Config;
+  const U = CUI5.Utils;
+
+  const IDLE_MS = CFG.IDLE_MINIMIZE;
+  const REDIRECT_MS = CFG.IDLE_REDIRECT;
+  const TICK = CFG.IDLE_TICK;
+
+  const ACTIVITY = [
+    'pointerdown', 'pointermove', 'pointerup',
+    'keydown', 'wheel', 'touchstart', 'touchmove', 'scroll'
+  ];
+
+  let timer = null;
+  let idleMs = 0;
+  let minimized = false;
+  let running = false;
+
+  function mediaPlaying() {
+    const list = document.querySelectorAll('video, audio');
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i];
+      if (m === U.$('bootVideo')) continue;
+      if (m.paused || m.ended) continue;
+      if (m.readyState < 2) continue;
+      return true;
+    }
+    return false;
+  }
+
+  function showBar() {
+    const b = U.$('idleBar');
+    if (b) b.classList.add('show');
+  }
+  function hideBar() {
+    const b = U.$('idleBar');
+    if (b) b.classList.remove('show');
+    const f = U.$('idleFill');
+    if (f) f.style.width = '0%';
+  }
+  function setBar(p) {
+    const f = U.$('idleFill');
+    if (f) f.style.width = (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + '%';
+  }
+
+  function reset() {
+    idleMs = 0;
+    minimized = false;
+    hideBar();
+  }
+
+  function onActivity() {
+    if (!running) return;
+    reset();
+  }
+
+  function minimizeAll() {
+    CUI5.State.windows.forEach(w => {
+      if (!w.min) CUI5.Window.minimize(w);
+    });
+  }
+
+  function hasWindows() {
+    return CUI5.State.windows.size > 0;
+  }
+
+  function tick() {
+    if (!running) return;
+
+    if (mediaPlaying()) { reset(); return; }
+
+    idleMs += TICK;
+
+    const phaseStart = hasWindows() ? IDLE_MS : 0;
+
+    if (idleMs < phaseStart) return;
+
+    if (!minimized) {
+      minimized = true;
+      if (hasWindows()) minimizeAll();
+      showBar();
+    }
+
+    const p = (idleMs - phaseStart) / REDIRECT_MS;
+    setBar(p);
+
+    if (idleMs >= phaseStart + REDIRECT_MS) {
+      stop();
+      location.href = CFG.IDLE_TARGET;
+    }
+  }
+
+  function start() {
+    if (running) return;
+    running = true;
+    reset();
+    ACTIVITY.forEach(ev => window.addEventListener(ev, onActivity, { passive: true }));
+    timer = setInterval(tick, TICK);
+  }
+
+  function stop() {
+    running = false;
+    if (timer) { clearInterval(timer); timer = null; }
+    ACTIVITY.forEach(ev => window.removeEventListener(ev, onActivity));
+    hideBar();
+  }
+
+  return { start, stop, reset };
+})();
+
+/* ============================================================
+ * 0050-JS · Boot 启动序列
+ * ============================================================ */
+CUI5.Boot = (() => {
+  const CFG = CUI5.Config;
+  const U = CUI5.Utils;
+
+  let finished = false;
+  let fallbackRan = false;
+  let onDone = null;
+  let checkTimer = null;
+  let hardTimer = null;
+
+  function log(text) {
+    const box = U.$('bootLog');
+    if (!box) return;
+    const line = document.createElement('div');
+    line.className = 'boot-line';
+    line.textContent = text;
+    box.appendChild(line);
+  }
+
+  function runFallback(done) {
+    const fb = U.$('bootFallback');
+    if (fb) fb.classList.add('show');
+
+    const lines = [
+      '> cui5-os kernel initializing',
+      '> mounting desktop layer',
+      '> loading local filesystem',
+      '> cui5-os desktop ready'
+    ];
+    let i = 0;
+    const tick = () => {
+      if (i >= lines.length) { done(); return; }
+      log(lines[i++]);
+      setTimeout(tick, CFG.BOOT_STEP);
+    };
+    tick();
+  }
+
+  function finish() {
+    if (finished) return;
+    finished = true;
+    clearTimeout(checkTimer);
+    clearTimeout(hardTimer);
+
+    const layer = U.$('bootLayer');
+    if (!layer) {
+      if (onDone) onDone();
+      return;
+    }
+    layer.classList.add('fade');
+    setTimeout(() => {
+      layer.style.display = 'none';
+      if (onDone) onDone();
+    }, CFG.BOOT_FADE);
+  }
+
+  function start(done) {
+    onDone = done;
+    finished = false;
+    fallbackRan = false;
+
+    const layer = U.$('bootLayer');
+    const vid = U.$('bootVideo');
+    if (!layer) { finish(); return; }
+
+    layer.style.display = 'flex';
+    layer.classList.add('show');
+    layer.classList.remove('fade');
+
+    layer.addEventListener('pointerdown', () => finish(), { once: true });
+
+    const fallback = () => {
+      if (fallbackRan || finished) return;
+      fallbackRan = true;
+      clearTimeout(checkTimer);
+      try { if (vid) { vid.pause(); vid.removeAttribute('src'); } } catch (e) {}
+      if (vid) vid.style.display = 'none';
+      runFallback(() => setTimeout(finish, 420));
+    };
+
+    if (!vid) { fallback(); return; }
+
+    vid.style.display = 'block';
+    vid.muted = true;
+    vid.playsInline = true;
+    vid.autoplay = true;
+    vid.src = CFG.BOOT_VIDEO;
+
+    const pr = vid.play();
+    if (pr && typeof pr.catch === 'function') pr.catch(() => {});
+
+    vid.addEventListener('error', fallback, { once: true });
+    vid.addEventListener('ended', finish, { once: true });
+
+    checkTimer = setTimeout(() => {
+      if (vid.readyState < 2 && !fallbackRan) fallback();
+    }, CFG.BOOT_VIDEO_WAIT);
+
+    hardTimer = setTimeout(() => { if (!finished) finish(); }, CFG.BOOT_HARD_TIMEOUT);
+  }
+
+  return { start };
+})();
+
+/* ============================================================
+ * 0051-JS · App 初始化
+ * ============================================================ */
+CUI5.App = (() => {
+  async function init() {
+    CUI5.Taskbar.apply();
+    CUI5.Clock.start();
+
+    CUI5.StartMenu.init();
+    CUI5.Volume.init();
+    CUI5.Search.init();
+    CUI5.Multitask.init();
+    CUI5.SettingsPanel.init();
+    CUI5.Taskbar.init();
+    CUI5.Desktop.init();
+    CUI5.Fullscreen.init();
+    CUI5.Global.init();
+
+    CUI5.Boot.start(() => {
+      CUI5.Runtime.booted = true;
+      CUI5.Idle.start();
+      console.log('%c CUI5-OS Desktop Ready ', 'background:#4a6fa5;color:#fff;padding:4px 10px;border-radius:4px');
+    });
+
+    await CUI5.Wallpaper.load();
+    await CUI5.Files.load();
+  }
+
+  return { init };
+})();
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => CUI5.App.init());
+} else {
+  CUI5.App.init();
+}
 </script>
 </body>
 </html>
