@@ -15,21 +15,21 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 :root{
   --bg:#0a0e18;--tb:rgba(20,26,40,.85);--bd:rgba(255,255,255,.1);
+  --bd2:rgba(255,255,255,.18);
   --win:rgba(28,34,50,.92);--hdr:rgba(40,48,68,.95);
-  --acc:#6e9eff;--txt:#edf2fb;--sub:#9aaec9;
+  --acc:#6e9eff;--acc-d:#3d5f9e;
+  --txt:#edf2fb;--sub:#9aaec9;--sub2:#4e5f7a;
+  --err:#ff6b6b;--ok:#5ddc8f;
   /* 数字 / 字母优先 TFont 的等宽栈 */
   --mono:'TFont','Consolas','Courier New',monospace;
 }
 /* ============================================================
  * 字体：字母 / 数字走 TFont.ttf，中文走系统字体
- * 通过 unicode-range 把同一字体族拆成「拉丁分片」和「中文分片」
  * ============================================================ */
 @font-face{
   font-family:'TFont';
-  /* 本地文件优先，其次尝试系统已安装的同名字体 */
   src:url('TFont.ttf') format('truetype'),
       local('TFont'),local('fft'),local('FFT'),local('TFont.fft');
-  /* 基本拉丁 + 拉丁补充 + 常用标点：字母、数字、符号 */
   unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
                 U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
                 U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
@@ -38,11 +38,9 @@
 }
 @font-face{
   font-family:'TFont';
-  /* 中文分片只挂系统字体 */
   src:local('Microsoft YaHei'),local('微软雅黑'),local('PingFang SC'),
       local('Hiragino Sans GB'),local('Noto Sans SC'),
       local('Source Han Sans SC'),local('WenQuanYi Micro Hei'),local('SimHei');
-  /* CJK：汉字、假名、全角标点 */
   unicode-range:U+2E80-2EFF, U+3000-303F, U+3100-312F, U+31C0-31EF,
                 U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF,
                 U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF;
@@ -52,7 +50,7 @@ html,body{width:100%;height:100%;overflow:hidden;
   font-family:'TFont','Microsoft YaHei','微软雅黑','PingFang SC','Segoe UI',sans-serif;
   background:var(--bg);color:var(--txt)}
 ::-webkit-scrollbar{width:6px;height:6px}
-::-webkit-scrollbar-thumb{background:rgba(154,174,201,.35);border-radius:10px}
+::-webkit-scrollbar-thumb{background:rgba(154,174,201,.35)}
 ::-webkit-scrollbar-track{background:transparent}
 
 /* ============================================================
@@ -88,8 +86,7 @@ html,body{width:100%;height:100%;overflow:hidden;
 #bgVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
 
 /* ============================================================
- * 0002b-CSS · 默认背景大时钟（未设置壁纸时显示）
- * 基准字号 = 原版默认大小；.sz-l 为「大」档（在基准上再放大一号）
+ * 0002b-CSS · 默认背景大时钟
  * ============================================================ */
 #bgClock{position:absolute;inset:0;z-index:2;display:none;
   flex-direction:column;align-items:center;justify-content:center;gap:1.4vh;
@@ -105,7 +102,6 @@ html,body{width:100%;height:100%;overflow:hidden;
   color:rgba(255,255,255,.30);font-variant-numeric:tabular-nums;
   font-family:var(--mono);
   text-shadow:0 0 30px rgba(110,158,255,.12)}
-/* 大档：在默认基础上再大一号 */
 #bgClock.sz-l .bt{font-size:clamp(11.6rem,23.5vw,21.8rem)}
 #bgClock.sz-l .bd{font-size:clamp(3.8rem,5.25vw,5.2rem)}
 
@@ -117,10 +113,10 @@ html,body{width:100%;height:100%;overflow:hidden;
   grid-auto-rows:100px;gap:8px;align-content:start;overflow-y:auto}
 body.tb-top #icons{top:52px;bottom:0}
 .icon{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;
-  border-radius:10px;cursor:pointer;border:2px solid transparent}
+  cursor:pointer;border:2px solid transparent}
 .icon:hover{background:rgba(255,255,255,.08)}
 .icon.sel{background:rgba(110,158,255,.25);border-color:rgba(110,158,255,.6)}
-.icon .t{width:54px;height:54px;border-radius:10px;display:flex;align-items:center;
+.icon .t{width:54px;height:54px;display:flex;align-items:center;
   justify-content:center;background:rgba(255,255,255,.08);overflow:hidden;flex-shrink:0}
 .icon .t img{width:100%;height:100%;object-fit:cover}
 .icon .t i{font-size:28px;color:#cdddf7}
@@ -135,7 +131,7 @@ body.tb-top #icons{top:52px;bottom:0}
 #wins{position:fixed;inset:0;bottom:52px;z-index:50;pointer-events:none}
 body.tb-top #wins{top:52px;bottom:0}
 .win{position:absolute;background:var(--win);backdrop-filter:blur(20px);
-  border:1px solid var(--bd);border-radius:10px;display:flex;flex-direction:column;
+  border:1px solid var(--bd);display:flex;flex-direction:column;
   pointer-events:auto;box-shadow:0 12px 40px rgba(0,0,0,.45);overflow:hidden;
   min-width:240px;min-height:160px}
 .win.act{box-shadow:0 16px 50px rgba(0,0,0,.6);border-color:rgba(110,158,255,.35)}
@@ -145,7 +141,7 @@ body.tb-top #wins{top:52px;bottom:0}
 .wh .wt{flex:1;font-size:12px;color:#e8eefc;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 .wc{display:flex;gap:2px;flex-shrink:0}
-.wc div{width:32px;height:28px;border-radius:4px;display:flex;align-items:center;
+.wc div{width:32px;height:28px;display:flex;align-items:center;
   justify-content:center;cursor:pointer;color:#e8eefc;font-size:11px}
 .wc div:hover{background:rgba(255,255,255,.12)}
 .wc .cl:hover{background:#e81123}
@@ -160,21 +156,21 @@ body.dragging iframe,body.dragging video{pointer-events:none}
   display:flex;align-items:center;padding:0 6px;gap:2px}
 body.tb-top #taskbar{top:0;bottom:auto;border-top:none;border-bottom:1px solid var(--bd)}
 .btn{width:44px;height:44px;display:flex;align-items:center;justify-content:center;
-  border-radius:6px;cursor:pointer;color:#cdddf7;font-size:16px;flex-shrink:0}
+  cursor:pointer;color:#cdddf7;font-size:16px;flex-shrink:0}
 .btn:hover{background:rgba(255,255,255,.08)}
 #startBtn .circle{width:18px;height:18px;border:2px solid #fff;border-radius:50%}
 #apps{flex:1;display:flex;align-items:center;gap:2px;overflow-x:auto;padding:0 4px}
 #apps::-webkit-scrollbar{height:0}
-.app{width:40px;height:40px;border-radius:6px;display:flex;align-items:center;
+.app{width:40px;height:40px;display:flex;align-items:center;
   justify-content:center;cursor:pointer;position:relative;flex-shrink:0}
 .app:hover{background:rgba(255,255,255,.1)}
 .app.act{background:rgba(110,158,255,.2)}
 .app.act::after{content:'';position:absolute;bottom:2px;left:50%;transform:translateX(-50%);
-  width:16px;height:2px;background:var(--acc);border-radius:2px}
+  width:16px;height:2px;background:var(--acc)}
 .app i{font-size:18px;color:#cdddf7}
 #tray{display:flex;align-items:center;gap:4px;padding:0 6px}
 .tray{height:40px;display:flex;align-items:center;justify-content:center;
-  padding:0 8px;border-radius:6px;cursor:pointer;color:#e8eefc;font-size:13px;flex-shrink:0}
+  padding:0 8px;cursor:pointer;color:#e8eefc;font-size:13px;flex-shrink:0}
 .tray:hover{background:rgba(255,255,255,.1)}
 #trayTime{flex-direction:column;line-height:1.25;text-align:right;font-family:var(--mono)}
 #clockT{font-size:13px;font-weight:500}
@@ -189,7 +185,7 @@ body.tb-top #taskbar{top:0;bottom:auto;border-top:none;border-bottom:1px solid v
 @keyframes battPulse{0%,100%{opacity:1}50%{opacity:.35}}
 
 /* ============================================================
- * 0005b-CSS · 空闲跳转进度条（贴在任务栏内侧）
+ * 0005b-CSS · 空闲跳转进度条
  * ============================================================ */
 #idleBar{position:fixed;left:0;right:0;height:3px;z-index:120;
   background:rgba(110,158,255,.12);display:none;pointer-events:none;
@@ -197,7 +193,7 @@ body.tb-top #taskbar{top:0;bottom:auto;border-top:none;border-bottom:1px solid v
 body:not(.tb-top) #idleBar{bottom:52px;top:auto}
 body.tb-top #idleBar{top:52px;bottom:auto}
 #idleBar.show{display:block}
-#idleFill{height:100%;width:0;border-radius:0 3px 3px 0;
+#idleFill{height:100%;width:0;
   background:linear-gradient(90deg,#6e9eff,#9bbcff);
   box-shadow:0 0 12px rgba(110,158,255,.85);
   transition:width .1s linear}
@@ -206,19 +202,19 @@ body.tb-top #idleBar{top:52px;bottom:auto}
  * 0006-CSS · 开始菜单
  * ============================================================ */
 #start{position:fixed;left:6px;bottom:58px;width:340px;max-height:520px;
-  background:var(--win);backdrop-filter:blur(28px);border:1px solid var(--bd);
-  border-radius:12px;z-index:200;display:none;flex-direction:column;overflow:hidden;
-  box-shadow:0 12px 40px rgba(0,0,0,.4)}
+  background:var(--win);backdrop-filter:blur(28px);border:1px solid var(--bd2);
+  z-index:200;display:none;flex-direction:column;overflow:hidden;
+  box-shadow:0 12px 40px rgba(0,0,0,.55)}
 body.tb-top #start{bottom:auto;top:58px}
 #start.show{display:flex;animation:pop .18s ease}
-@keyframes pop{from{opacity:0;transform:scale(.95) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .srch{margin:12px;padding:8px 12px;background:rgba(255,255,255,.08);
-  border-radius:8px;display:flex;gap:8px;align-items:center;color:#cdddf7;
+  display:flex;gap:8px;align-items:center;color:#cdddf7;
   font-size:13px;cursor:pointer}
 .srch:hover{background:rgba(255,255,255,.13)}
 #recentWrap{flex:1;overflow-y:auto;padding:8px 12px;min-height:100px}
 .rt{font-size:11px;color:var(--sub);padding:4px 8px;letter-spacing:1px}
-.ri{display:flex;gap:10px;align-items:center;padding:8px;border-radius:6px;
+.ri{display:flex;gap:10px;align-items:center;padding:8px;
   cursor:pointer;color:#e8eefc;font-size:13px}
 .ri:hover{background:rgba(255,255,255,.08)}
 .ri i{width:22px;text-align:center;color:var(--acc);flex-shrink:0}
@@ -227,46 +223,129 @@ body.tb-top #start{bottom:auto;top:58px}
   justify-content:space-between;align-items:center}
 .susr{display:flex;gap:8px;align-items:center;color:#e8eefc;font-size:13px}
 .susr i{font-size:20px}
-.sps{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;
+.sps{width:36px;height:36px;display:flex;align-items:center;
   justify-content:center;cursor:pointer;color:#e8eefc}
 .sps:hover{background:rgba(255,255,255,.1)}
 #sPower{position:absolute;bottom:56px;left:12px;background:var(--win);
-  border:1px solid var(--bd);border-radius:8px;padding:6px;display:none;
+  border:1px solid var(--bd2);padding:6px;display:none;
   z-index:210;min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 body.tb-top #sPower{bottom:auto;top:56px}
 #sPower.show{display:block}
-.pi{padding:8px 12px;border-radius:6px;cursor:pointer;color:#e8eefc;
+.pi{padding:8px 12px;cursor:pointer;color:#e8eefc;
   font-size:13px;display:flex;gap:10px;align-items:center}
 .pi:hover{background:rgba(255,255,255,.1)}
 .pi.danger{color:#ff8a8a}
 
 /* ============================================================
- * 0007-CSS · 通用弹窗 / 音量 / 搜索
+ * 0007-CSS · 通用弹窗
  * ============================================================ */
-.pop{position:fixed;background:var(--win);backdrop-filter:blur(28px);
-  border:1px solid var(--bd);border-radius:12px;z-index:250;display:none;
-  box-shadow:0 20px 60px rgba(0,0,0,.5);overflow:hidden;color:#e8eefc}
+.pop{position:fixed;background:var(--win);backdrop-filter:blur(24px);
+  border:1px solid var(--bd2);z-index:250;display:none;
+  box-shadow:0 12px 40px rgba(0,0,0,.55);overflow:hidden;color:#e8eefc}
 .pop.show{display:block;animation:pop .18s ease}
 
-#volP{right:6px;bottom:58px;width:300px;padding:16px}
+/* ============================================================
+ * 0007b-CSS · 音量面板（Acol 风格）
+ * ============================================================ */
+#volP{right:6px;bottom:58px;width:340px;padding:0}
 body.tb-top #volP{bottom:auto;top:58px}
-#volP .row{display:flex;align-items:center;gap:12px}
-#mute{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;
-  justify-content:center;cursor:pointer;font-size:19px;flex-shrink:0}
-#mute:hover{background:rgba(255,255,255,.1)}
-#mute.mut{color:#ff8a8a}
-#volP .sl{flex:1;display:flex;gap:10px;align-items:center}
-#volP input[type=range]{flex:1;accent-color:var(--acc)}
-#vpct{font-size:13px;min-width:42px;text-align:right;font-family:var(--mono)}
+#volP.show{display:block;animation:volIn .18s ease}
+@keyframes volIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
+#volP .vol-head{
+  display:flex;align-items:center;gap:1em;
+  padding:.7em 1em;
+  background:var(--hdr);
+  border-bottom:1px solid var(--bd2);
+}
+#volP .vol-title{
+  flex:1;
+  font-size:.64em;letter-spacing:.3em;color:var(--acc);
+  font-family:var(--mono);text-transform:uppercase;
+  font-weight:600;
+}
+#volP .vol-close{
+  width:1.6em;height:1.6em;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--bd2);
+  color:var(--sub);font-size:.85em;line-height:1;
+  cursor:pointer;background:none;
+  transition:background .18s,border-color .18s,color .18s;
+}
+#volP .vol-close:hover{
+  background:rgba(255,107,107,.15);
+  border-color:rgba(255,107,107,.55);color:#ff9a9a;
+}
+
+#volP .vol-main{padding:1.1em 1.1em 1.3em}
+
+#volP .vol-top{
+  display:flex;align-items:center;gap:1em;
+  margin-bottom:1em;
+}
+#volP .vol-mute{
+  width:3em;height:3em;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--bd2);
+  background:rgba(255,255,255,.04);
+  color:#c6d8f5;font-size:1.2em;
+  cursor:pointer;flex-shrink:0;
+  transition:background .18s,border-color .18s,color .18s;
+}
+#volP .vol-mute:hover{background:rgba(110,158,255,.15);border-color:var(--acc);color:#fff}
+#volP .vol-mute.mut{color:#ff8a8a;border-color:rgba(255,107,107,.5);background:rgba(255,107,107,.06)}
+
+#volP .vol-readout{
+  flex:1;
+  display:flex;align-items:baseline;gap:.25em;
+  justify-content:flex-end;
+  font-family:var(--mono);font-variant-numeric:tabular-nums;
+  color:var(--txt);
+}
+#volP .vol-readout b{font-size:2.6em;font-weight:300;line-height:1;letter-spacing:-.02em}
+#volP .vol-readout small{font-size:.7em;letter-spacing:.2em;color:var(--sub);text-transform:uppercase;padding-bottom:.35em}
+
+#volP .vol-slider{
+  -webkit-appearance:none;appearance:none;
+  width:100%;height:4px;
+  background:rgba(255,255,255,.08);
+  outline:none;cursor:pointer;
+  margin:.3em 0;
+  display:block;
+}
+#volP .vol-slider::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:14px;height:14px;
+  background:var(--acc);
+  cursor:pointer;
+  box-shadow:0 0 12px rgba(110,158,255,.7);
+}
+#volP .vol-slider::-moz-range-thumb{
+  width:14px;height:14px;
+  background:var(--acc);border:none;border-radius:0;cursor:pointer;
+}
+#volP .vol-slider::-moz-range-track{
+  height:4px;background:rgba(255,255,255,.08);
+}
+
+#volP .vol-ticks{
+  display:flex;justify-content:space-between;
+  margin-top:.65em;
+  font-family:var(--mono);
+  font-size:.6em;letter-spacing:.16em;color:var(--sub2);
+}
+
+/* ============================================================
+ * 0007c-CSS · 搜索
+ * ============================================================ */
 #searchBox{left:50%;top:16%;transform:translateX(-50%);width:min(600px,90vw)}
 #searchBox .row{display:flex;align-items:center;gap:10px;padding:12px 16px;
   border-bottom:1px solid var(--bd)}
 #searchBox .row i{color:var(--acc);font-size:16px}
-#searchBox input{flex:1;font-size:15px;user-select:text}
+#searchBox input{flex:1;font-size:15px;user-select:text;background:none;border:none;outline:none;color:inherit;font-family:inherit}
 #searchBox input::placeholder{color:#7e8ea8}
 #sr{max-height:400px;overflow-y:auto;padding:8px}
-.sri{padding:10px 12px;border-radius:6px;cursor:pointer;font-size:13px;
+.sri{padding:10px 12px;cursor:pointer;font-size:13px;
   display:flex;gap:10px;align-items:center;color:#e8eefc}
 .sri:hover{background:rgba(255,255,255,.08)}
 .sri i{width:20px;text-align:center;color:var(--acc);flex-shrink:0}
@@ -274,47 +353,176 @@ body.tb-top #volP{bottom:auto;top:58px}
 .emp{text-align:center;padding:24px;color:#7e8ea8;font-size:13px}
 
 /* ============================================================
- * 0008-CSS · 设置弹窗
+ * 0008-CSS · 设置窗口（Acol 风格全屏覆盖）
  * ============================================================ */
-#setM{left:50%;top:50%;transform:translate(-50%,-50%);width:min(600px,90vw);
-  max-height:80vh;flex-direction:column}
-#setM.show{display:flex;animation:pop .2s ease}
-#setM .hdr{padding:14px 18px;border-bottom:1px solid var(--bd);display:flex;
-  justify-content:space-between;align-items:center;font-size:15px;font-weight:500}
-#setM .cls{font-size:26px;cursor:pointer;color:var(--sub);line-height:1}
-#setM .cls:hover{color:#fff}
-#setM .bd{padding:8px 18px 18px;overflow-y:auto;font-size:13px}
-.row2{display:flex;justify-content:space-between;align-items:center;gap:12px;
-  padding:14px 0;border-bottom:1px solid var(--bd)}
-.row2:last-child{border-bottom:none}
-.row2 .lb{font-size:13px}
-.row2 .ds{font-size:11px;opacity:.6;margin-top:3px}
-.tinp{width:150px;padding:7px 10px;border-radius:6px;font-size:12.5px;
-  background:rgba(255,255,255,.08);border:1px solid var(--bd);
-  user-select:text;text-align:right}
-.tinp:focus{border-color:rgba(110,158,255,.65);background:rgba(255,255,255,.13)}
-.tgb{display:flex;gap:6px}
-.tb{padding:5px 14px;border-radius:30px;cursor:pointer;font-size:12px;
-  background:rgba(128,128,128,.2);white-space:nowrap}
-.tb.act{background:var(--acc);color:#fff}
-.flb{background:var(--acc);padding:6px 14px;border-radius:36px;color:#fff;
-  cursor:pointer;font-size:12px;display:inline-block;white-space:nowrap}
-.flb:hover{filter:brightness(1.12)}
-.ab{background:transparent;border:1px solid var(--bd);color:#e8eefc;
-  padding:6px 14px;border-radius:36px;cursor:pointer;font-size:12px;white-space:nowrap}
-.ab:hover{background:rgba(255,255,255,.1)}
-.ab.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-.ab.dng{color:#ff8a8a;border-color:rgba(255,138,138,.4)}
-.ab.dng:hover{background:rgba(255,107,107,.15)}
+#setM{
+  position:fixed;inset:0;z-index:280;
+  display:none;align-items:center;justify-content:center;
+  background:rgba(5,7,13,.78);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+  padding:3vh 3vw;
+}
+#setM.show{display:flex;animation:setFadeIn .2s ease}
+@keyframes setFadeIn{from{opacity:0}to{opacity:1}}
+
+#setM .set-shell{
+  width:100%;max-width:74em;max-height:100%;
+  display:flex;flex-direction:column;
+  background:var(--win);
+  border:1px solid var(--bd2);
+  box-shadow:0 2em 5em rgba(0,0,0,.75);
+  opacity:0;transform:translateY(10px) scale(.99);
+  transition:opacity .24s ease,transform .24s cubic-bezier(.23,1,.32,1);
+}
+#setM.show .set-shell{opacity:1;transform:none}
+
+#setM .set-head{
+  flex-shrink:0;
+  display:flex;align-items:center;gap:1em;
+  padding:.95em 1.6em;
+  background:var(--hdr);
+  border-bottom:1px solid var(--bd2);
+}
+#setM .set-head-title{
+  font-size:.72em;letter-spacing:.3em;color:var(--acc);
+  font-family:var(--mono);text-transform:uppercase;font-weight:600;
+}
+#setM .set-head-sub{
+  flex:1;font-size:.62em;letter-spacing:.2em;color:var(--sub2);
+  text-transform:uppercase;font-family:var(--mono);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#setM .set-close{
+  width:2em;height:2em;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--bd2);
+  color:var(--sub);font-size:1.05em;line-height:1;
+  cursor:pointer;background:none;
+  transition:background .18s,border-color .18s,color .18s;
+}
+#setM .set-close:hover{
+  background:rgba(255,107,107,.15);
+  border-color:rgba(255,107,107,.55);color:#ff9a9a;
+}
+
+#setM .set-body{
+  flex:1;min-height:0;overflow-y:auto;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,30em));
+  justify-content:center;
+  gap:0 3.2em;
+  padding:1.6em 2.2em 2.2em;
+}
+#setM .set-col{display:flex;flex-direction:column;min-width:0}
+#setM .set-group{
+  padding:.95em 0;
+  border-bottom:1px solid var(--bd);
+}
+#setM .set-group:last-child{border-bottom:none}
+#setM .set-title{
+  font-size:.64em;letter-spacing:.22em;text-transform:uppercase;
+  color:#5b6b85;margin-bottom:.75em;
+  font-family:var(--mono);
+}
+#setM .set-title::before{content:'// ';color:var(--acc)}
+#setM .set-row{display:flex;align-items:center;justify-content:space-between;gap:1em}
+#setM .set-label{font-size:.86em;color:#dbe6f7;letter-spacing:.04em}
+#setM .set-desc{
+  font-size:.62em;letter-spacing:.16em;color:#5b6b85;
+  margin-top:.35em;text-transform:uppercase;
+  font-family:var(--mono);
+}
+
+/* 输入框 */
+#setM .tinp{
+  width:150px;padding:.55em .7em;
+  background:rgba(255,255,255,.05);
+  border:1px solid var(--bd2);
+  color:var(--txt);font-size:.8em;
+  font-family:var(--mono);
+  text-align:right;
+  user-select:text;
+  outline:none;
+  transition:border-color .2s,background .2s;
+}
+#setM .tinp:focus{border-color:var(--acc);background:rgba(110,158,255,.07)}
+#setM .tinp::placeholder{color:var(--sub2)}
+
+/* 分段控件 */
+#setM .seg{
+  display:flex;gap:1px;
+  border:1px solid var(--bd2);
+  min-width:8.5em;
+  flex-shrink:0;
+}
+#setM .seg .tb{
+  flex:1;text-align:center;
+  padding:.5em .55em;
+  font-size:.72em;letter-spacing:.1em;
+  color:var(--sub);cursor:pointer;white-space:nowrap;
+  background:transparent;
+  transition:background .18s,color .18s;
+}
+#setM .seg .tb:hover{background:rgba(255,255,255,.06)}
+#setM .seg .tb.act{background:var(--acc);color:#04101f;font-weight:700}
+
+/* 文件选择按钮 */
+#setM .file-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:.55em 1em;
+  border:1px solid var(--bd2);
+  background:transparent;color:var(--txt);
+  font-size:.72em;letter-spacing:.16em;text-transform:uppercase;
+  cursor:pointer;white-space:nowrap;
+  transition:background .18s,border-color .18s,color .18s;
+}
+#setM .file-btn:hover{border-color:var(--acc);color:var(--acc);background:rgba(110,158,255,.07)}
+
+/* 操作按钮 */
+#setM .ab{
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:.55em 1em;
+  border:1px solid var(--bd2);
+  background:transparent;color:var(--txt);
+  font-size:.72em;letter-spacing:.16em;text-transform:uppercase;
+  cursor:pointer;white-space:nowrap;
+  transition:background .18s,border-color .18s,color .18s;
+}
+#setM .ab:hover{background:rgba(255,255,255,.06)}
+#setM .ab.pri{
+  background:var(--acc);border-color:var(--acc);color:#04101f;font-weight:700;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%);
+}
+#setM .ab.pri:hover{background:#8db3ff;border-color:#8db3ff}
+#setM .ab.dng{color:#ff8a8a;border-color:rgba(255,138,138,.4)}
+#setM .ab.dng:hover{background:rgba(255,107,107,.15);border-color:rgba(255,107,107,.7)}
+
+/* 底部操作栏 */
+#setM .set-foot{
+  flex-shrink:0;
+  display:flex;align-items:center;justify-content:flex-end;
+  gap:.9em;
+  padding:.8em 1.6em;
+  background:var(--hdr);
+  border-top:1px solid var(--bd2);
+}
+#setM .set-foot-hint{
+  flex:1;min-width:0;
+  font-size:.62em;letter-spacing:.16em;
+  color:var(--sub2);text-transform:uppercase;
+  font-family:var(--mono);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
 
 /* ============================================================
  * 0009-CSS · 右键菜单
  * ============================================================ */
 #ctx{position:fixed;background:var(--win);backdrop-filter:blur(24px);
-  border:1px solid var(--bd);border-radius:8px;padding:6px;z-index:300;
-  min-width:180px;display:none;color:#e8eefc;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+  border:1px solid var(--bd2);padding:6px;z-index:300;
+  min-width:180px;display:none;color:#e8eefc;box-shadow:0 12px 40px rgba(0,0,0,.55)}
 #ctx.show{display:block;animation:pop .14s ease}
-.ci{padding:8px 12px;border-radius:4px;cursor:pointer;font-size:12.5px;
+.ci{padding:8px 12px;cursor:pointer;font-size:12.5px;
   display:flex;gap:9px;align-items:center}
 .ci:hover{background:rgba(255,255,255,.1)}
 .ci i{width:16px;text-align:center;font-size:12px;color:var(--sub);flex-shrink:0}
@@ -329,7 +537,7 @@ body.tb-top #volP{bottom:auto;top:58px}
 #mt h2{color:#e8eefc;font-size:22px;font-weight:500;margin-bottom:24px;text-align:center}
 #mtg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
   gap:16px;flex:1;overflow-y:auto;align-content:start}
-.mtc{background:var(--win);border:1px solid var(--bd);border-radius:10px;
+.mtc{background:var(--win);border:1px solid var(--bd2);
   padding:20px;cursor:pointer;display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:10px;color:#e8eefc;min-height:150px;
   transition:transform .15s,background .15s}
@@ -340,17 +548,21 @@ body.tb-top #volP{bottom:auto;top:58px}
 /* ============================================================
  * 0011-CSS · Toast
  * ============================================================ */
-#toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);
-  background:var(--acc);color:#fff;padding:10px 18px;border-radius:24px;
-  z-index:9999;font-size:13px;box-shadow:0 8px 22px rgba(0,0,0,.3);
-  max-width:80vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .28s}
-#toast.show{opacity:1}
+#toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(.6em);
+  background:var(--win);color:#e8eefc;
+  border:1px solid var(--bd2);border-left:3px solid var(--acc);
+  padding:.66em 1.4em;
+  z-index:9999;font-size:.82rem;letter-spacing:.05em;
+  box-shadow:0 .6em 1.8em rgba(0,0,0,.55);
+  max-width:80vw;text-align:center;pointer-events:none;
+  opacity:0;transition:opacity .28s,transform .28s}
+#toast.show{opacity:1;transform:translateX(-50%)}
 
 /* ============================================================
  * 0012-CSS · 查看器
  * ============================================================ */
-.vi{display:block;max-width:100%;max-height:100%;margin:0 auto;object-fit:contain;border-radius:6px}
-.vv{display:block;width:100%;max-height:100%;border-radius:6px;background:#000}
+.vi{display:block;max-width:100%;max-height:100%;margin:0 auto;object-fit:contain}
+.vv{display:block;width:100%;max-height:100%;background:#000}
 .va{width:100%;margin-top:20px}
 .vt{white-space:pre-wrap;word-break:break-word;font-family:var(--mono);
   font-size:12.5px;line-height:1.65;color:#dbe6f7}
@@ -364,6 +576,9 @@ body.tb-top #volP{bottom:auto;top:58px}
 /* ============================================================
  * 0013-CSS · 响应式
  * ============================================================ */
+@media(max-width:820px){
+  #setM .set-body{grid-template-columns:minmax(0,1fr);gap:0;padding:1.2em 1.4em 1.6em}
+}
 @media(max-width:640px){
   #icons{grid-template-columns:repeat(auto-fill,minmax(80px,1fr));grid-auto-rows:96px}
   .icon .t{width:48px;height:48px}
@@ -374,8 +589,12 @@ body.tb-top #volP{bottom:auto;top:58px}
   #searchBox{top:10%}
   .boot-fallback{padding:1.6em 1.8em}
   .boot-log{min-width:0;font-size:.72rem}
-  .tinp{width:110px}
   #bgClock .bd{letter-spacing:.3em;padding-left:.3em}
+  #setM{padding:0}
+  #setM .set-head{padding:.8em 1.1em}
+  #setM .set-foot{padding:.7em 1.1em}
+  #setM .set-foot-hint{display:none}
+  #setM .tinp{width:120px}
 }
 </style>
 </head>
@@ -397,7 +616,6 @@ body.tb-top #volP{bottom:auto;top:58px}
  * 0015-HTML · 桌面
  * ============================================================ -->
 <div id="desktop">
-  <!-- 壁纸 + 默认背景大时钟 -->
   <div id="bg">
     <video id="bgVid" muted autoplay loop playsinline></video>
     <div id="bgClock">
@@ -406,10 +624,7 @@ body.tb-top #volP{bottom:auto;top:58px}
     </div>
   </div>
 
-  <!-- 桌面图标 -->
   <div id="icons"></div>
-
-  <!-- 窗口容器 -->
   <div id="wins"></div>
 
   <!-- 任务栏 -->
@@ -447,14 +662,21 @@ body.tb-top #volP{bottom:auto;top:58px}
     </div>
   </div>
 
-  <!-- 音量面板 -->
+  <!-- 音量面板（Acol 风格） -->
   <div class="pop" id="volP">
-    <div class="row">
-      <div id="mute"><i class="fas fa-volume-up" id="muteIcon"></i></div>
-      <div class="sl">
-        <input type="range" id="volS" min="0" max="100" value="33">
-        <span id="vpct">33%</span>
+    <div class="vol-head">
+      <span class="vol-title">Volume</span>
+      <button class="vol-close" id="volClose" title="关闭">&times;</button>
+    </div>
+    <div class="vol-main">
+      <div class="vol-top">
+        <button class="vol-mute" id="mute" title="静音">
+          <i class="fas fa-volume-up" id="muteIcon"></i>
+        </button>
+        <div class="vol-readout"><b id="vpct">33</b><small>%</small></div>
       </div>
+      <input type="range" class="vol-slider" id="volS" min="0" max="100" value="33">
+      <div class="vol-ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
     </div>
   </div>
 
@@ -467,71 +689,164 @@ body.tb-top #volP{bottom:auto;top:58px}
     <div id="sr"></div>
   </div>
 
-  <!-- 设置弹窗 -->
-  <div class="pop" id="setM">
-    <div class="hdr"><span>桌面设置</span><span class="cls" id="setClose">&times;</span></div>
-    <div class="bd">
-      <div class="row2">
-        <div><div class="lb">用户名</div><div class="ds">显示在开始菜单左下角</div></div>
-        <input type="text" id="userIn" class="tinp" maxlength="24" spellcheck="false" placeholder="CUI5 USER">
+  <!-- ============================================================
+   * 设置窗口（Acol 风格）
+   * ============================================================ -->
+  <div id="setM">
+    <div class="set-shell">
+      <div class="set-head">
+        <span class="set-head-title">Setting</span>
+        <span class="set-head-sub">CUI5-OS · Desktop Control</span>
+        <button class="set-close" id="setClose" title="关闭">&times;</button>
       </div>
-      <div class="row2">
-        <div><div class="lb">任务栏位置</div><div class="ds">上 / 下</div></div>
-        <div class="tgb" id="tgBtn">
-          <span class="tb" data-v="bottom">下</span>
-          <span class="tb" data-v="top">上</span>
+
+      <div class="set-body">
+        <!-- 左列 -->
+        <div class="set-col">
+          <div class="set-group">
+            <div class="set-title">用户</div>
+            <div class="set-row">
+              <div>
+                <div class="set-label">用户名</div>
+                <div class="set-desc">显示在开始菜单左下角</div>
+              </div>
+              <input type="text" id="userIn" class="tinp" maxlength="24" spellcheck="false" placeholder="CUI5 USER">
+            </div>
+          </div>
+
+          <div class="set-group">
+            <div class="set-title">任务栏</div>
+            <div class="set-row">
+              <div>
+                <div class="set-label">任务栏位置</div>
+                <div class="set-desc">上 / 下</div>
+              </div>
+              <div class="seg" id="tgBtn">
+                <span class="tb" data-v="bottom">下</span>
+                <span class="tb" data-v="top">上</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="set-group">
+            <div class="set-title">桌面时钟</div>
+            <div class="set-row">
+              <div>
+                <div class="set-label">时间显示大小</div>
+                <div class="set-desc">默认 / 大</div>
+              </div>
+              <div class="seg" id="tgClock">
+                <span class="tb" data-v="normal">默认</span>
+                <span class="tb" data-v="large">大</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="set-group">
+            <div class="set-title">声音</div>
+            <div class="set-row">
+              <div>
+                <div class="set-label">整时提醒</div>
+                <div class="set-desc">每到整点响一声</div>
+              </div>
+              <div class="seg" id="tgHourly">
+                <span class="tb" data-v="off">关闭</span>
+                <span class="tb" data-v="on">开启</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右列 -->
+        <div class="set-col">
+          <div class="set-group">
+            <div class="set-title">壁纸</div>
+            <div class="set-row">
+              <div>
+                <div class="set-label">桌面壁纸</div>
+                <div class="set-desc">默认 / 图片 / 视频</div>
+              </div>
+              <div style="display:flex;gap:6px">
+                <label class="file-btn">选择<input type="file" id="bgUp" accept="image/*,video/mp4" hidden></label>
+                <button class="ab" id="bgReset">重置</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="set-group">
+            <div class="set-title">文件</div>
+            <div class="set-row">
+              <div>
+                <div class="set-label">导入文件到桌面</div>
+                <div class="set-desc">图片 / 视频 / 文本等</div>
+              </div>
+              <label class="file-btn">导入<input type="file" id="fileUp" multiple hidden></label>
+            </div>
+          </div>
+
+          <div class="set-group">
+            <div class="set-row">
+              <div>
+                <div class="set-label">刷新桌面</div>
+                <div class="set-desc" id="fcount">当前共 0 个文件</div>
+              </div>
+              <button class="ab pri" id="refreshBtn">刷新</button>
+            </div>
+          </div>
+
+          <div class="set-group">
+            <div class="set-row">
+              <div>
+                <div class="set-label">清除桌面</div>
+                <div class="set-desc">删除所有桌面图标</div>
+              </div>
+              <button class="ab dng" id="clearBtn">清除</button>
+            </div>
+          </div>
+
+          <div class="set-group">
+            <div class="set-title">电源</div>
+            <div class="set-row">
+              <div>
+                <div class="set-label">Wake On</div>
+                <div class="set-desc">保持屏幕常亮 · 低于 85% 自动关闭</div>
+              </div>
+              <div class="seg" id="tgWake">
+                <span class="tb" data-v="off">关闭</span>
+                <span class="tb" data-v="on">开启</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="set-group">
+            <div class="set-title">切换</div>
+            <div class="set-row">
+              <div>
+                <div class="set-label">不主动切换旧版 CUI</div>
+                <div class="set-desc">开启后空闲时不再最小化窗口</div>
+              </div>
+              <div class="seg" id="tgIdle">
+                <span class="tb" data-v="off">关闭</span>
+                <span class="tb" data-v="on">开启</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="set-group">
+            <div class="set-row">
+              <div>
+                <div class="set-label">切换至旧版 CUI</div>
+                <div class="set-desc">立即打开 5to4.html</div>
+              </div>
+              <button class="ab pri" id="toLegacyBtn">切换</button>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="row2">
-        <div><div class="lb">桌面时间显示大小</div><div class="ds">默认 / 大</div></div>
-        <div class="tgb" id="tgClock">
-          <span class="tb" data-v="normal">默认</span>
-          <span class="tb" data-v="large">大</span>
-        </div>
-      </div>
-      <div class="row2">
-        <div><div class="lb">桌面壁纸</div><div class="ds">默认 / 图片 / 视频</div></div>
-        <div style="display:flex;gap:6px">
-          <label class="flb">选择<input type="file" id="bgUp" accept="image/*,video/mp4" hidden></label>
-          <button class="ab" id="bgReset">重置</button>
-        </div>
-      </div>
-      <div class="row2">
-        <div><div class="lb">导入文件到桌面</div><div class="ds">图片 / 视频 / 文本等</div></div>
-        <label class="flb">导入<input type="file" id="fileUp" multiple hidden></label>
-      </div>
-      <div class="row2">
-        <div><div class="lb">刷新桌面</div><div class="ds" id="fcount">当前共 0 个文件</div></div>
-        <button class="ab pri" id="refreshBtn">刷新</button>
-      </div>
-      <div class="row2">
-        <div><div class="lb">清除桌面</div><div class="ds">删除所有桌面图标</div></div>
-        <button class="ab dng" id="clearBtn">清除</button>
-      </div>
-      <div class="row2">
-        <div><div class="lb">整时提醒</div><div class="ds">每到整点响一声（AdiosMRTSY.wav）</div></div>
-        <div class="tgb" id="tgHourly">
-          <span class="tb" data-v="off">关闭</span>
-          <span class="tb" data-v="on">开启</span>
-        </div>
-      </div>
-      <div class="row2">
-        <div><div class="lb">Wake On</div><div class="ds">保持屏幕常亮；电量低于 85% 自动关闭</div></div>
-        <div class="tgb" id="tgWake">
-          <span class="tb" data-v="off">关闭</span>
-          <span class="tb" data-v="on">开启</span>
-        </div>
-      </div>
-      <div class="row2">
-        <div><div class="lb">不主动切换旧版CUI</div><div class="ds">开启后空闲时不再最小化窗口 / 跳转旧版桌面</div></div>
-        <div class="tgb" id="tgIdle">
-          <span class="tb" data-v="off">关闭</span>
-          <span class="tb" data-v="on">开启</span>
-        </div>
-      </div>
-      <div class="row2">
-        <div><div class="lb">切换至旧版CUI</div><div class="ds">立即打开 5to4.html</div></div>
-        <button class="ab pri" id="toLegacyBtn">切换</button>
+
+      <div class="set-foot">
+        <span class="set-foot-hint">CUI5-OS · Desktop Control · 5.0.2</span>
+        <button class="ab" id="setDoneBtn">完成</button>
       </div>
     </div>
   </div>
@@ -615,7 +930,8 @@ CUI5.Config = (() => {
     LOW_BATTERY: 85,
     LOW_ALARM_INTERVAL: 30000,
 
-    /* 空闲跳转 */
+    /* 首页 / 空闲跳转 */
+    HOME: 'index.html',
     IDLE_MINIMIZE: 10000,
     IDLE_REDIRECT: 10000,
     IDLE_TICK: 100,
@@ -872,17 +1188,11 @@ CUI5.Audio = (() => {
 })();
 
 /* ============================================================
- * 0031b-JS · Sound 文件提示音（优先 wav，失败回退 beep）
+ * 0031b-JS · Sound 文件提示音
  * ============================================================ */
 CUI5.Sound = (() => {
   const State = CUI5.State;
 
-  /**
-   * 播放指定音频文件。
-   * - 静音 / 音量为 0 时直接跳过
-   * - 文件加载失败或被浏览器拦截时回退到内置 beep
-   * @param {string} src  音频相对路径
-   */
   function play(src) {
     if (!src) return;
     if (State.muted || State.volume <= 0) return;
@@ -1273,7 +1583,7 @@ CUI5.Viewer = (() => {
             '<i class="fas ' + CUI5.Files.iconFor(f) + '" style="font-size:44px;color:#6e9eff;display:block;margin-bottom:14px"></i>' +
             '暂不支持预览<br>' +
             '<span style="font-size:12px;opacity:.7">' + U.esc(f.name) + '</span><br><br>' +
-            '<button class="ab pri" id="dlBtn">下载文件</button>' +
+            '<button class="ab pri" id="dlBtn" style="padding:.6em 1em;border:1px solid #6e9eff;background:#6e9eff;color:#04101f;font-size:.75em;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;font-weight:700">下载文件</button>' +
           '</div>';
         body.querySelector('#dlBtn').onclick = () => CUI5.Files.download(f);
       }
@@ -1401,9 +1711,10 @@ CUI5.Files = (() => {
 })();
 
 /* ============================================================
- * 0036-JS · StartMenu 开始菜单 / 最近打开
+ * 0036-JS · StartMenu 开始菜单
  * ============================================================ */
 CUI5.StartMenu = (() => {
+  const CFG = CUI5.Config;
   const Store = CUI5.Store;
   const State = CUI5.State;
   const U = CUI5.Utils;
@@ -1425,14 +1736,14 @@ CUI5.StartMenu = (() => {
     close();
     const a = it.dataset.a;
     if (a === 'reload') {
-      location.reload();
+      location.href = CFG.HOME;
     } else if (a === 'settings') {
       CUI5.SettingsPanel.open();
     } else if (a === 'reset') {
       if (confirm('初始化桌面？将删除所有文件及设置。')) {
         Promise.all([CUI5.DB.files.clear(), CUI5.DB.wall.clear()]).then(() => {
           CUI5.Storage.remove(CUI5.Config.PREF_KEY);
-          location.reload();
+          location.href = CFG.HOME;
         });
       }
     }
@@ -1479,7 +1790,7 @@ CUI5.StartMenu = (() => {
 })();
 
 /* ============================================================
- * 0037-JS · Volume 音量
+ * 0037-JS · Volume 音量（Acol 风格）
  * ============================================================ */
 CUI5.Volume = (() => {
   const CFG = CUI5.Config;
@@ -1490,20 +1801,30 @@ CUI5.Volume = (() => {
   function init() {
     U.$('trayVol').onclick = e => { e.stopPropagation(); togglePanel(); };
     U.$('mute').onclick = e => { e.stopPropagation(); toggleMute(); };
+    U.$('volClose').onclick = e => { e.stopPropagation(); close(); };
     U.$('volS').oninput = e => setVolume(parseInt(e.target.value, 10) || 0);
     U.$('volS').onchange = () => CUI5.Audio.beep();
     applyUI();
   }
 
   function applyUI() {
-    U.$('volS').value = State.volume;
-    U.$('vpct').textContent = State.volume + '%';
+    const pct = U.$('vpct');
+    if (pct) pct.textContent = State.volume;
+
+    const volS = U.$('volS');
+    if (volS) volS.value = State.volume;
+
     const icon = (State.muted || State.volume === 0)
       ? 'fa-volume-mute'
       : (State.volume < 50 ? 'fa-volume-down' : 'fa-volume-up');
-    U.$('volIcon').className = 'fas ' + icon;
-    U.$('muteIcon').className = 'fas ' + icon;
-    U.$('mute').classList.toggle('mut', State.muted || State.volume === 0);
+
+    const vi = U.$('volIcon');
+    if (vi) vi.className = 'fas ' + icon;
+    const mi = U.$('muteIcon');
+    if (mi) mi.className = 'fas ' + icon;
+
+    const muteBtn = U.$('mute');
+    if (muteBtn) muteBtn.classList.toggle('mut', State.muted || State.volume === 0);
   }
 
   function setVolume(v) {
@@ -1711,6 +2032,12 @@ CUI5.SettingsPanel = (() => {
 
   function init() {
     U.$('setClose').onclick = () => close();
+    U.$('setDoneBtn').onclick = () => close();
+
+    /* 点击遮罩关闭 */
+    U.$('setM').addEventListener('click', e => {
+      if (e.target === U.$('setM')) close();
+    });
 
     const userIn = U.$('userIn');
     userIn.oninput = () => {
@@ -1733,7 +2060,6 @@ CUI5.SettingsPanel = (() => {
       sync();
     };
 
-    /* 桌面时间显示大小：默认 / 大 */
     U.$('tgClock').onclick = e => {
       const b = e.target.closest('.tb');
       if (!b) return;
@@ -1742,7 +2068,6 @@ CUI5.SettingsPanel = (() => {
       sync();
     };
 
-    /* 整时提醒开关 */
     U.$('tgHourly').onclick = e => {
       const b = e.target.closest('.tb');
       if (!b) return;
@@ -1751,7 +2076,6 @@ CUI5.SettingsPanel = (() => {
       U.toast(Store.prefs.hourlyChime ? '整时提醒已开启' : '整时提醒已关闭');
     };
 
-    /* Wake On 开关 */
     U.$('tgWake').onclick = async e => {
       const b = e.target.closest('.tb');
       if (!b) return;
@@ -1762,7 +2086,6 @@ CUI5.SettingsPanel = (() => {
       if (!ok) return;
     };
 
-    /* 不主动切换旧版 CUI */
     U.$('tgIdle').onclick = e => {
       const b = e.target.closest('.tb');
       if (!b) return;
@@ -1771,7 +2094,6 @@ CUI5.SettingsPanel = (() => {
       sync();
     };
 
-    /* 立即切换至旧版 CUI */
     U.$('toLegacyBtn').onclick = () => {
       close();
       location.href = CFG.IDLE_TARGET;
@@ -1897,17 +2219,15 @@ CUI5.Taskbar = (() => {
 })();
 
 /* ============================================================
- * 0045-JS · Clock 时钟（任务栏 + 背景大时钟 + 整时提醒）
+ * 0045-JS · Clock 时钟
  * ============================================================ */
 CUI5.Clock = (() => {
   const U = CUI5.Utils;
   const CFG = CUI5.Config;
 
-  /* 记录本次整点是否已经响过，避免重复 */
   let lastChimeHour = -1;
   let lastChimeDay = -1;
 
-  /* 桌面时间显示大小：normal（默认） / large（大） */
   function applySize() {
     const c = U.$('bgClock');
     if (!c) return;
@@ -1915,7 +2235,6 @@ CUI5.Clock = (() => {
     c.classList.toggle('sz-l', s === 'large');
   }
 
-  /* 整点提醒：每到整点响一声 */
   function checkChime(now) {
     if (now.getMinutes() !== 0) return;
     const h = now.getHours();
@@ -1955,23 +2274,22 @@ CUI5.Clock = (() => {
 })();
 
 /* ============================================================
- * 0045b-JS · Power 电池 / Wake On / 低电量提醒
+ * 0045b-JS · Power 电池 / Wake On
  * ============================================================ */
 CUI5.Power = (() => {
   const CFG = CUI5.Config;
   const Store = CUI5.Store;
   const U = CUI5.Utils;
 
-  const LOW = CFG.LOW_BATTERY;                 /* 85 */
-  const ALARM_MS = CFG.LOW_ALARM_INTERVAL;     /* 30000 */
-  const ALARM_SRC = CFG.WAKE_ALARM_SOUND;      /* AdiosXPDYXS.wav */
+  const LOW = CFG.LOW_BATTERY;
+  const ALARM_MS = CFG.LOW_ALARM_INTERVAL;
+  const ALARM_SRC = CFG.WAKE_ALARM_SOUND;
 
   let batt = null;
   let wakeLock = null;
   let alarmTimer = null;
   let lowActive = false;
 
-  /* ---------- 电池图标 ---------- */
   function iconFor(level, charging) {
     if (charging) return 'fa-battery-full';
     if (level >= 87.5) return 'fa-battery-full';
@@ -1999,7 +2317,6 @@ CUI5.Power = (() => {
                 (Store.prefs.wakeOn ? ' · Wake On 已开启' : '');
   }
 
-  /* ---------- 低电量提示音（每 30 秒） ---------- */
   function startAlarm() {
     if (alarmTimer) return;
     CUI5.Sound.play(ALARM_SRC);
@@ -2012,7 +2329,6 @@ CUI5.Power = (() => {
     alarmTimer = null;
   }
 
-  /* ---------- Wake Lock ---------- */
   async function acquire() {
     if (!('wakeLock' in navigator)) return false;
     if (wakeLock) return true;
@@ -2032,11 +2348,6 @@ CUI5.Power = (() => {
     wakeLock = null;
   }
 
-  /**
-   * 开关 Wake On
-   * @param {boolean} on
-   * @returns {Promise<boolean>} 是否成功
-   */
   async function setWakeOn(on) {
     if (on) {
       if (!('wakeLock' in navigator)) {
@@ -2059,7 +2370,6 @@ CUI5.Power = (() => {
     return true;
   }
 
-  /* ---------- 电池状态变化 ---------- */
   function onBatteryChange() {
     render();
     if (!batt) return;
@@ -2067,7 +2377,6 @@ CUI5.Power = (() => {
     const level = batt.level * 100;
 
     if (level < LOW) {
-      /* 低于阈值：强制关闭 Wake On + 开启每 30 秒提醒 */
       if (Store.prefs.wakeOn) {
         Store.set('wakeOn', false);
         release();
@@ -2084,9 +2393,7 @@ CUI5.Power = (() => {
     }
   }
 
-  /* ---------- 初始化 ---------- */
   async function init() {
-    /* 点击电池查看详情 */
     const box = U.$('trayBatt');
     if (box) {
       box.onclick = e => {
@@ -2099,7 +2406,6 @@ CUI5.Power = (() => {
       };
     }
 
-    /* 页面重新可见时恢复 Wake Lock（切后台会被系统释放） */
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && Store.prefs.wakeOn && !wakeLock) {
         acquire();
@@ -2121,7 +2427,6 @@ CUI5.Power = (() => {
 
     onBatteryChange();
 
-    /* 恢复上次的 Wake On 状态 */
     if (Store.prefs.wakeOn) {
       if (batt.level * 100 >= LOW) acquire();
       else Store.set('wakeOn', false);
@@ -2169,7 +2474,7 @@ CUI5.Desktop = (() => {
 })();
 
 /* ============================================================
- * 0047-JS · Fullscreen 全屏（F11 / Delete / 任务栏按钮）
+ * 0047-JS · Fullscreen 全屏
  * ============================================================ */
 CUI5.Fullscreen = (() => {
   const U = CUI5.Utils;
@@ -2277,8 +2582,7 @@ CUI5.Global = (() => {
 })();
 
 /* ============================================================
- * 0049-JS · Idle 空闲检测 → 最小化 → 跳转
- * 「不主动切换旧版CUI」开启时整体停用
+ * 0049-JS · Idle 空闲检测
  * ============================================================ */
 CUI5.Idle = (() => {
   const CFG = CUI5.Config;
@@ -2349,7 +2653,6 @@ CUI5.Idle = (() => {
   function tick() {
     if (!running) return;
 
-    /* 用户开启了「不主动切换旧版CUI」：空闲机制整体停用 */
     if (CUI5.Store.prefs.noAutoSwitch) {
       if (idleMs !== 0 || minimized) reset();
       return;
