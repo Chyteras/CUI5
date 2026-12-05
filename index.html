@@ -773,6 +773,31 @@ button{font-family:inherit;border:none;background:none;color:inherit;cursor:poin
 .seg span:hover{background:rgba(255,255,255,.06)}
 .seg span.on{background:var(--acc);color:#04101f;font-weight:700}
 
+/* --- 设置面板底部操作条 --- */
+.set-foot{
+  flex-shrink:0;
+  display:flex;align-items:center;justify-content:flex-end;
+  gap:.9em;
+  padding:.8em 1.6em;
+  background:var(--hdr);
+  border-top:1px solid var(--bd-2);
+}
+.set-foot-hint{
+  flex:1;min-width:0;
+  font-size:.62em;letter-spacing:.16em;
+  color:#4e5f7a;text-transform:uppercase;
+  font-family:'Consolas',monospace;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#pwaInstallBtn{flex-shrink:0}
+.btn[disabled]{cursor:default}
+#pwaInstallBtn.installed,
+#pwaInstallBtn.installed:hover{
+  background:rgba(93,220,143,.1);
+  border-color:rgba(93,220,143,.5);
+  color:var(--ok);
+}
+
 /* ============================================================
  * 0012-CSS · Toast
  * ============================================================ */
@@ -839,6 +864,8 @@ button{font-family:inherit;border:none;background:none;color:inherit;cursor:poin
   .acct-auto{font-size:.58em;padding:.3em .6em}
   .set-body{padding:1em 1.1em 1.4em}
   .set-head{padding:.8em 1.1em}
+  .set-foot{padding:.7em 1.1em}
+  .set-foot-hint{display:none}
 }
 </style>
 </head>
@@ -1044,7 +1071,15 @@ button{font-family:inherit;border:none;background:none;color:inherit;cursor:poin
               </div>
             </div>
           </div>
+        </div><!-- /.set-body -->
+
+        <div class="set-foot">
+          <span class="set-foot-hint" id="pwaHint">Install as App</span>
+          <button class="btn primary small" id="pwaInstallBtn">
+            <i class="fas fa-download"></i>下载应用
+          </button>
         </div>
+
       </aside>
     </div>
 
@@ -2465,6 +2500,7 @@ ACOL.SettingsPanel = (() => {
     renderAutoLogin();
     renderAutoEnter();
     renderWinSize();
+    if (ACOL.PWA) ACOL.PWA.refresh();   /* 同步 PWA 按钮状态 */
   }
 
   function renderNoPassList() {
@@ -2626,7 +2662,7 @@ ACOL.Gesture = (() => {
     SettingsPanel.show();
   }
 
-/* ★ 新增：右键打开内置设置 */
+/* ★ 右键打开内置设置 */
   function initContextMenu() {
     document.addEventListener('contextmenu', e => {
       e.preventDefault();
@@ -2714,7 +2750,104 @@ ACOL.Gesture = (() => {
 })();
 
 /* ============================================================
- * 0044-JS · App 应用装配
+ * 0044-JS · PWA 下载 / 安装
+ * ------------------------------------------------------------
+ * 主动接管 beforeinstallprompt，用户点按钮即可安装，
+ * 不必等浏览器自己弹出「安装」入口。
+ * ============================================================ */
+ACOL.PWA = (() => {
+  const U = ACOL.Utils;
+
+  let deferred = null;
+  let installed = false;
+  let bound = false;
+
+  const btn = () => U.$('pwaInstallBtn');
+  const hint = () => U.$('pwaHint');
+
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true;
+  }
+
+  function isIOS() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  function refresh() {
+    const b = btn();
+    const h = hint();
+    if (!b) return;
+
+    if (installed || isStandalone()) {
+      b.innerHTML = '<i class="fas fa-circle-check"></i>已安装';
+      b.disabled = true;
+      b.classList.add('installed');
+      if (h) h.textContent = 'Acol 已作为应用运行';
+      return;
+    }
+
+    b.disabled = false;
+    b.classList.remove('installed');
+    b.innerHTML = '<i class="fas fa-download"></i>下载应用';
+    if (h) h.textContent = deferred ? '一键安装为本地应用' : '添加到桌面 / 主屏幕';
+  }
+
+  function showGuide() {
+    U.toast(isIOS()
+      ? 'Safari：点击「分享」→「添加到主屏幕」'
+      : '浏览器菜单 →「安装应用」/「添加到主屏幕」');
+  }
+
+  async function install() {
+    if (installed || isStandalone()) { U.toast('应用已安装'); return; }
+
+    if (!deferred) { showGuide(); return; }
+
+    const ev = deferred;
+    deferred = null;
+
+    try {
+      ev.prompt();
+      const res = await ev.userChoice;
+      refresh();
+      if (res && res.outcome === 'accepted') U.toast('正在安装 Acol …');
+      else U.toast('已取消安装', 'err');
+    } catch (e) {
+      refresh();
+      showGuide();
+    }
+  }
+
+  function init() {
+    if (bound) return;
+    bound = true;
+
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();          /* 阻止浏览器默认迷你横幅 */
+      deferred = e;
+      refresh();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      installed = true;
+      deferred = null;
+      refresh();
+      U.toast('Acol 已安装');
+    });
+
+    const b = btn();
+    if (b) b.addEventListener('click', install);
+
+    refresh();
+  }
+
+  return { init, refresh, install, isStandalone };
+})();
+
+/* ============================================================
+ * 0045-JS · App 应用装配
  * ============================================================ */
 ACOL.App = (() => {
   const Router = ACOL.Router;
@@ -2740,6 +2873,7 @@ ACOL.App = (() => {
     Pages.P04.init();
     Pages.P05.init();
     ACOL.SettingsPanel.init();
+    ACOL.PWA.init();          /* 注册 PWA 安装拦截 */
     ACOL.Gesture.init();
 
     bindRoutes();
@@ -2753,7 +2887,7 @@ ACOL.App = (() => {
 })();
 
 /* ============================================================
- * 0045-JS · Bootstrap 引导
+ * 0046-JS · Bootstrap 引导
  * ============================================================ */
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', ACOL.App.init);
