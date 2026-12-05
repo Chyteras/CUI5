@@ -104,6 +104,11 @@ html,body{width:100%;height:100%;overflow:hidden;
   color:rgba(255,255,255,.30);font-variant-numeric:tabular-nums;
   font-family:var(--mono);
   text-shadow:0 0 30px rgba(110,158,255,.12)}
+/* 桌面时间显示大小（sz-l 默认 / sz-m 中 / sz-s 小） */
+#bgClock.sz-m .bt{font-size:clamp(2.6rem,9vw,7rem)}
+#bgClock.sz-m .bd{font-size:clamp(.82rem,1.9vw,1.5rem)}
+#bgClock.sz-s .bt{font-size:clamp(1.9rem,6vw,4.6rem)}
+#bgClock.sz-s .bd{font-size:clamp(.72rem,1.5vw,1.1rem)}
 
 /* ============================================================
  * 0003-CSS · 桌面图标
@@ -470,6 +475,14 @@ body.tb-top #volP{bottom:auto;top:58px}
         </div>
       </div>
       <div class="row2">
+        <div><div class="lb">桌面时间显示大小</div><div class="ds">默认背景大时钟的字号</div></div>
+        <div class="tgb" id="tgClock">
+          <span class="tb" data-v="large">大</span>
+          <span class="tb" data-v="medium">中</span>
+          <span class="tb" data-v="small">小</span>
+        </div>
+      </div>
+      <div class="row2">
         <div><div class="lb">桌面壁纸</div><div class="ds">默认 / 图片 / 视频</div></div>
         <div style="display:flex;gap:6px">
           <label class="flb">选择<input type="file" id="bgUp" accept="image/*,video/mp4" hidden></label>
@@ -487,6 +500,17 @@ body.tb-top #volP{bottom:auto;top:58px}
       <div class="row2">
         <div><div class="lb">清除桌面</div><div class="ds">删除所有桌面图标</div></div>
         <button class="ab dng" id="clearBtn">清除</button>
+      </div>
+      <div class="row2">
+        <div><div class="lb">不主动切换旧版CUI</div><div class="ds">开启后空闲时不再最小化窗口 / 跳转旧版桌面</div></div>
+        <div class="tgb" id="tgIdle">
+          <span class="tb" data-v="off">关闭</span>
+          <span class="tb" data-v="on">开启</span>
+        </div>
+      </div>
+      <div class="row2">
+        <div><div class="lb">切换至旧版CUI</div><div class="ds">立即打开 5to4.html</div></div>
+        <button class="ab pri" id="toLegacyBtn">切换</button>
       </div>
     </div>
   </div>
@@ -531,7 +555,13 @@ CUI5.Config = (() => {
     MUTED_KEY: 'cui4_muted',
 
     /* 默认值 */
-    DEFAULT_PREFS: { taskbar: 'bottom', userName: 'CUI5 USER', recent: [] },
+    DEFAULT_PREFS: {
+      taskbar: 'bottom',
+      userName: 'CUI5 USER',
+      recent: [],
+      clockSize: 'large',
+      noAutoSwitch: false
+    },
     DEFAULT_VOLUME: 33,
     RECENT_MAX: 8,
 
@@ -1631,6 +1661,27 @@ CUI5.SettingsPanel = (() => {
       sync();
     };
 
+    U.$('tgClock').onclick = e => {
+      const b = e.target.closest('.tb');
+      if (!b) return;
+      Store.set('clockSize', b.dataset.v);
+      CUI5.Clock.applySize();
+      sync();
+    };
+
+    U.$('tgIdle').onclick = e => {
+      const b = e.target.closest('.tb');
+      if (!b) return;
+      Store.set('noAutoSwitch', b.dataset.v === 'on');
+      CUI5.Idle.reset();
+      sync();
+    };
+
+    U.$('toLegacyBtn').onclick = () => {
+      close();
+      location.href = CFG.IDLE_TARGET;
+    };
+
     U.$('bgUp').onchange = e => { CUI5.Wallpaper.set(e.target.files[0]); e.target.value = ''; };
     U.$('bgReset').onclick = () => CUI5.Wallpaper.reset();
     U.$('fileUp').onchange = e => { CUI5.Files.importFiles(e.target.files); e.target.value = ''; };
@@ -1662,6 +1713,15 @@ CUI5.SettingsPanel = (() => {
     U.$('tgBtn').querySelectorAll('.tb').forEach(b => {
       b.classList.toggle('act', b.dataset.v === Store.prefs.taskbar);
     });
+
+    U.$('tgClock').querySelectorAll('.tb').forEach(b => {
+      b.classList.toggle('act', b.dataset.v === (Store.prefs.clockSize || 'large'));
+    });
+
+    U.$('tgIdle').querySelectorAll('.tb').forEach(b => {
+      b.classList.toggle('act', (b.dataset.v === 'on') === !!Store.prefs.noAutoSwitch);
+    });
+
     U.$('userIn').value = Store.prefs.userName || '';
     U.$('fcount').textContent = '当前共 ' + State.files.length + ' 个文件';
   }
@@ -1739,6 +1799,14 @@ CUI5.Taskbar = (() => {
 CUI5.Clock = (() => {
   const U = CUI5.Utils;
 
+  function applySize() {
+    const c = U.$('bgClock');
+    if (!c) return;
+    const s = CUI5.Store.prefs.clockSize || 'large';
+    c.classList.remove('sz-l', 'sz-m', 'sz-s');
+    c.classList.add(s === 'medium' ? 'sz-m' : s === 'small' ? 'sz-s' : 'sz-l');
+  }
+
   function update() {
     const now = new Date();
     const hh = U.pad2(now.getHours());
@@ -1757,11 +1825,12 @@ CUI5.Clock = (() => {
   }
 
   function start() {
+    applySize();
     update();
     setInterval(update, 1000);
   }
 
-  return { update, start };
+  return { update, start, applySize };
 })();
 
 /* ============================================================
@@ -1980,6 +2049,12 @@ CUI5.Idle = (() => {
 
   function tick() {
     if (!running) return;
+
+    /* 用户开启了「不主动切换旧版CUI」：空闲机制整体停用 */
+    if (CUI5.Store.prefs.noAutoSwitch) {
+      if (idleMs !== 0 || minimized) reset();
+      return;
+    }
 
     if (mediaPlaying()) { reset(); return; }
 
