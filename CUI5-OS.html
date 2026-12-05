@@ -89,26 +89,25 @@ html,body{width:100%;height:100%;overflow:hidden;
 
 /* ============================================================
  * 0002b-CSS · 默认背景大时钟（未设置壁纸时显示）
+ * 基准字号 = 原版默认大小；.sz-l 为「大」档（在基准上再放大一号）
  * ============================================================ */
 #bgClock{position:absolute;inset:0;z-index:2;display:none;
   flex-direction:column;align-items:center;justify-content:center;gap:1.4vh;
   pointer-events:none;text-align:center;
   color:rgba(255,255,255,.16)}
 #bgClock.show{display:flex}
-#bgClock .bt{font-size:clamp(3.6rem,13vw,10rem);font-weight:200;
+#bgClock .bt{font-size:clamp(5.6rem,18.5vw,14.8rem);font-weight:200;
   letter-spacing:.06em;line-height:1;font-variant-numeric:tabular-nums;
   font-family:var(--mono);
   text-shadow:0 0 70px rgba(110,158,255,.16)}
-#bgClock .bd{font-size:clamp(.95rem,2.4vw,1.9rem);font-weight:300;
+#bgClock .bd{font-size:clamp(2.2rem,4.05vw,3.4rem);font-weight:300;
   letter-spacing:.42em;padding-left:.42em;
   color:rgba(255,255,255,.30);font-variant-numeric:tabular-nums;
   font-family:var(--mono);
   text-shadow:0 0 30px rgba(110,158,255,.12)}
-/* 桌面时间显示大小（sz-l 默认 / sz-m 中 / sz-s 小） */
-#bgClock.sz-m .bt{font-size:clamp(2.6rem,9vw,7rem)}
-#bgClock.sz-m .bd{font-size:clamp(.82rem,1.9vw,1.5rem)}
-#bgClock.sz-s .bt{font-size:clamp(1.9rem,6vw,4.6rem)}
-#bgClock.sz-s .bd{font-size:clamp(.72rem,1.5vw,1.1rem)}
+/* 大档：在默认基础上再大一号 */
+#bgClock.sz-l .bt{font-size:clamp(11.6rem,23.5vw,21.8rem)}
+#bgClock.sz-l .bd{font-size:clamp(3.8rem,5.25vw,5.2rem)}
 
 /* ============================================================
  * 0003-CSS · 桌面图标
@@ -180,6 +179,14 @@ body.tb-top #taskbar{top:0;bottom:auto;border-top:none;border-bottom:1px solid v
 #trayTime{flex-direction:column;line-height:1.25;text-align:right;font-family:var(--mono)}
 #clockT{font-size:13px;font-weight:500}
 #clockD{font-size:10px;opacity:.7}
+
+/* 电池托盘 */
+#trayBatt{gap:6px;font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums}
+#trayBatt i{font-size:14px}
+#trayBatt.charging{color:#8ef0a8}
+#trayBatt.low{color:#ffb86b}
+#trayBatt.low i{animation:battPulse 1.6s ease-in-out infinite}
+@keyframes battPulse{0%,100%{opacity:1}50%{opacity:.35}}
 
 /* ============================================================
  * 0005b-CSS · 空闲跳转进度条（贴在任务栏内侧）
@@ -412,6 +419,7 @@ body.tb-top #volP{bottom:auto;top:58px}
     <div class="btn" id="mtBtn" title="多任务"><i class="fas fa-th-large"></i></div>
     <div id="apps"></div>
     <div id="tray">
+      <div class="tray" id="trayBatt" title="电池电量"><i class="fas fa-battery-full" id="battIcon"></i><span id="battPct">--%</span></div>
       <div class="tray" id="trayFs" title="全屏 (F11 / Delete)"><i class="fas fa-expand" id="fsIcon"></i></div>
       <div class="tray" id="trayVol" title="音量"><i class="fas fa-volume-up" id="volIcon"></i></div>
       <div class="tray" id="trayTime">
@@ -475,11 +483,10 @@ body.tb-top #volP{bottom:auto;top:58px}
         </div>
       </div>
       <div class="row2">
-        <div><div class="lb">桌面时间显示大小</div><div class="ds">默认背景大时钟的字号</div></div>
+        <div><div class="lb">桌面时间显示大小</div><div class="ds">默认 / 大</div></div>
         <div class="tgb" id="tgClock">
+          <span class="tb" data-v="normal">默认</span>
           <span class="tb" data-v="large">大</span>
-          <span class="tb" data-v="medium">中</span>
-          <span class="tb" data-v="small">小</span>
         </div>
       </div>
       <div class="row2">
@@ -500,6 +507,20 @@ body.tb-top #volP{bottom:auto;top:58px}
       <div class="row2">
         <div><div class="lb">清除桌面</div><div class="ds">删除所有桌面图标</div></div>
         <button class="ab dng" id="clearBtn">清除</button>
+      </div>
+      <div class="row2">
+        <div><div class="lb">整时提醒</div><div class="ds">每到整点响一声（AdiosMRTSY.wav）</div></div>
+        <div class="tgb" id="tgHourly">
+          <span class="tb" data-v="off">关闭</span>
+          <span class="tb" data-v="on">开启</span>
+        </div>
+      </div>
+      <div class="row2">
+        <div><div class="lb">Wake On</div><div class="ds">保持屏幕常亮；电量低于 85% 自动关闭</div></div>
+        <div class="tgb" id="tgWake">
+          <span class="tb" data-v="off">关闭</span>
+          <span class="tb" data-v="on">开启</span>
+        </div>
       </div>
       <div class="row2">
         <div><div class="lb">不主动切换旧版CUI</div><div class="ds">开启后空闲时不再最小化窗口 / 跳转旧版桌面</div></div>
@@ -559,8 +580,10 @@ CUI5.Config = (() => {
       taskbar: 'bottom',
       userName: 'CUI5 USER',
       recent: [],
-      clockSize: 'large',
-      noAutoSwitch: false
+      clockSize: 'normal',
+      noAutoSwitch: false,
+      hourlyChime: false,
+      wakeOn: false
     },
     DEFAULT_VOLUME: 33,
     RECENT_MAX: 8,
@@ -583,6 +606,14 @@ CUI5.Config = (() => {
     BEEP_FREQ: 880,
     BEEP_TIME: 0.24,
     BEEP_GAIN: 0.22,
+
+    /* 提示音文件 */
+    HOURLY_SOUND: 'AdiosMRTSY.wav',
+    WAKE_ALARM_SOUND: 'AdiosXPDYXS.wav',
+
+    /* 电池 / Wake On */
+    LOW_BATTERY: 85,
+    LOW_ALARM_INTERVAL: 30000,
 
     /* 空闲跳转 */
     IDLE_MINIMIZE: 10000,
@@ -838,6 +869,47 @@ CUI5.Audio = (() => {
   }
 
   return { beep };
+})();
+
+/* ============================================================
+ * 0031b-JS · Sound 文件提示音（优先 wav，失败回退 beep）
+ * ============================================================ */
+CUI5.Sound = (() => {
+  const State = CUI5.State;
+
+  /**
+   * 播放指定音频文件。
+   * - 静音 / 音量为 0 时直接跳过
+   * - 文件加载失败或被浏览器拦截时回退到内置 beep
+   * @param {string} src  音频相对路径
+   */
+  function play(src) {
+    if (!src) return;
+    if (State.muted || State.volume <= 0) return;
+
+    let audio;
+    try { audio = new Audio(src); }
+    catch (e) { CUI5.Audio.beep(); return; }
+
+    audio.volume = Math.min(1, Math.max(0, State.volume / 100));
+
+    let settled = false;
+    const fallback = () => {
+      if (settled) return;
+      settled = true;
+      CUI5.Audio.beep();
+    };
+
+    audio.addEventListener('error', fallback, { once: true });
+    audio.addEventListener('ended', () => { settled = true; }, { once: true });
+
+    try {
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') p.catch(fallback);
+    } catch (e) { fallback(); }
+  }
+
+  return { play };
 })();
 
 /* ============================================================
@@ -1661,6 +1733,7 @@ CUI5.SettingsPanel = (() => {
       sync();
     };
 
+    /* 桌面时间显示大小：默认 / 大 */
     U.$('tgClock').onclick = e => {
       const b = e.target.closest('.tb');
       if (!b) return;
@@ -1669,6 +1742,27 @@ CUI5.SettingsPanel = (() => {
       sync();
     };
 
+    /* 整时提醒开关 */
+    U.$('tgHourly').onclick = e => {
+      const b = e.target.closest('.tb');
+      if (!b) return;
+      Store.set('hourlyChime', b.dataset.v === 'on');
+      sync();
+      U.toast(Store.prefs.hourlyChime ? '整时提醒已开启' : '整时提醒已关闭');
+    };
+
+    /* Wake On 开关 */
+    U.$('tgWake').onclick = async e => {
+      const b = e.target.closest('.tb');
+      if (!b) return;
+      const want = b.dataset.v === 'on';
+      if (want === !!Store.prefs.wakeOn) { sync(); return; }
+      const ok = await CUI5.Power.setWakeOn(want);
+      sync();
+      if (!ok) return;
+    };
+
+    /* 不主动切换旧版 CUI */
     U.$('tgIdle').onclick = e => {
       const b = e.target.closest('.tb');
       if (!b) return;
@@ -1677,6 +1771,7 @@ CUI5.SettingsPanel = (() => {
       sync();
     };
 
+    /* 立即切换至旧版 CUI */
     U.$('toLegacyBtn').onclick = () => {
       close();
       location.href = CFG.IDLE_TARGET;
@@ -1715,7 +1810,15 @@ CUI5.SettingsPanel = (() => {
     });
 
     U.$('tgClock').querySelectorAll('.tb').forEach(b => {
-      b.classList.toggle('act', b.dataset.v === (Store.prefs.clockSize || 'large'));
+      b.classList.toggle('act', b.dataset.v === (Store.prefs.clockSize || 'normal'));
+    });
+
+    U.$('tgHourly').querySelectorAll('.tb').forEach(b => {
+      b.classList.toggle('act', (b.dataset.v === 'on') === !!Store.prefs.hourlyChime);
+    });
+
+    U.$('tgWake').querySelectorAll('.tb').forEach(b => {
+      b.classList.toggle('act', (b.dataset.v === 'on') === !!Store.prefs.wakeOn);
     });
 
     U.$('tgIdle').querySelectorAll('.tb').forEach(b => {
@@ -1794,17 +1897,33 @@ CUI5.Taskbar = (() => {
 })();
 
 /* ============================================================
- * 0045-JS · Clock 时钟（任务栏 + 背景大时钟）
+ * 0045-JS · Clock 时钟（任务栏 + 背景大时钟 + 整时提醒）
  * ============================================================ */
 CUI5.Clock = (() => {
   const U = CUI5.Utils;
+  const CFG = CUI5.Config;
 
+  /* 记录本次整点是否已经响过，避免重复 */
+  let lastChimeHour = -1;
+  let lastChimeDay = -1;
+
+  /* 桌面时间显示大小：normal（默认） / large（大） */
   function applySize() {
     const c = U.$('bgClock');
     if (!c) return;
-    const s = CUI5.Store.prefs.clockSize || 'large';
-    c.classList.remove('sz-l', 'sz-m', 'sz-s');
-    c.classList.add(s === 'medium' ? 'sz-m' : s === 'small' ? 'sz-s' : 'sz-l');
+    const s = CUI5.Store.prefs.clockSize || 'normal';
+    c.classList.toggle('sz-l', s === 'large');
+  }
+
+  /* 整点提醒：每到整点响一声 */
+  function checkChime(now) {
+    if (now.getMinutes() !== 0) return;
+    const h = now.getHours();
+    const d = now.getDate();
+    if (h === lastChimeHour && d === lastChimeDay) return;
+    lastChimeHour = h;
+    lastChimeDay = d;
+    if (CUI5.Store.prefs.hourlyChime) CUI5.Sound.play(CFG.HOURLY_SOUND);
   }
 
   function update() {
@@ -1822,6 +1941,8 @@ CUI5.Clock = (() => {
     const bd = U.$('bgClockD');
     if (bt) bt.textContent = hh + ':' + mm + ':' + ss;
     if (bd) bd.textContent = ymd;
+
+    checkChime(now);
   }
 
   function start() {
@@ -1831,6 +1952,183 @@ CUI5.Clock = (() => {
   }
 
   return { update, start, applySize };
+})();
+
+/* ============================================================
+ * 0045b-JS · Power 电池 / Wake On / 低电量提醒
+ * ============================================================ */
+CUI5.Power = (() => {
+  const CFG = CUI5.Config;
+  const Store = CUI5.Store;
+  const U = CUI5.Utils;
+
+  const LOW = CFG.LOW_BATTERY;                 /* 85 */
+  const ALARM_MS = CFG.LOW_ALARM_INTERVAL;     /* 30000 */
+  const ALARM_SRC = CFG.WAKE_ALARM_SOUND;      /* AdiosXPDYXS.wav */
+
+  let batt = null;
+  let wakeLock = null;
+  let alarmTimer = null;
+  let lowActive = false;
+
+  /* ---------- 电池图标 ---------- */
+  function iconFor(level, charging) {
+    if (charging) return 'fa-battery-full';
+    if (level >= 87.5) return 'fa-battery-full';
+    if (level >= 62.5) return 'fa-battery-three-quarters';
+    if (level >= 37.5) return 'fa-battery-half';
+    if (level >= 12.5) return 'fa-battery-quarter';
+    return 'fa-battery-empty';
+  }
+
+  function render() {
+    const box = U.$('trayBatt');
+    const icon = U.$('battIcon');
+    const pct = U.$('battPct');
+    if (!box || !icon || !pct) return;
+
+    if (!batt) { box.style.display = 'none'; return; }
+
+    box.style.display = '';
+    const level = Math.round(batt.level * 100);
+    pct.textContent = level + '%';
+    icon.className = 'fas ' + iconFor(level, !!batt.charging);
+    box.classList.toggle('charging', !!batt.charging);
+    box.classList.toggle('low', level < LOW && !batt.charging);
+    box.title = '电池 ' + level + '%' + (batt.charging ? ' · 充电中' : '') +
+                (Store.prefs.wakeOn ? ' · Wake On 已开启' : '');
+  }
+
+  /* ---------- 低电量提示音（每 30 秒） ---------- */
+  function startAlarm() {
+    if (alarmTimer) return;
+    CUI5.Sound.play(ALARM_SRC);
+    alarmTimer = setInterval(() => CUI5.Sound.play(ALARM_SRC), ALARM_MS);
+  }
+
+  function stopAlarm() {
+    if (!alarmTimer) return;
+    clearInterval(alarmTimer);
+    alarmTimer = null;
+  }
+
+  /* ---------- Wake Lock ---------- */
+  async function acquire() {
+    if (!('wakeLock' in navigator)) return false;
+    if (wakeLock) return true;
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+      return true;
+    } catch (e) {
+      wakeLock = null;
+      return false;
+    }
+  }
+
+  function release() {
+    if (!wakeLock) return;
+    try { wakeLock.release(); } catch (e) {}
+    wakeLock = null;
+  }
+
+  /**
+   * 开关 Wake On
+   * @param {boolean} on
+   * @returns {Promise<boolean>} 是否成功
+   */
+  async function setWakeOn(on) {
+    if (on) {
+      if (!('wakeLock' in navigator)) {
+        U.toast('当前环境不支持 Wake On');
+        return false;
+      }
+      if (batt && batt.level * 100 < LOW) {
+        U.toast('电量低于 ' + LOW + '%，无法开启 Wake On');
+        return false;
+      }
+      const ok = await acquire();
+      if (!ok) { U.toast('Wake On 开启失败'); return false; }
+      Store.set('wakeOn', true);
+      U.toast('Wake On 已开启');
+      return true;
+    }
+    release();
+    Store.set('wakeOn', false);
+    U.toast('Wake On 已关闭');
+    return true;
+  }
+
+  /* ---------- 电池状态变化 ---------- */
+  function onBatteryChange() {
+    render();
+    if (!batt) return;
+
+    const level = batt.level * 100;
+
+    if (level < LOW) {
+      /* 低于阈值：强制关闭 Wake On + 开启每 30 秒提醒 */
+      if (Store.prefs.wakeOn) {
+        Store.set('wakeOn', false);
+        release();
+        if (CUI5.SettingsPanel) CUI5.SettingsPanel.sync();
+        U.toast('电量低于 ' + LOW + '%，已关闭 Wake On');
+      }
+      if (!lowActive) {
+        lowActive = true;
+        startAlarm();
+      }
+    } else if (lowActive) {
+      lowActive = false;
+      stopAlarm();
+    }
+  }
+
+  /* ---------- 初始化 ---------- */
+  async function init() {
+    /* 点击电池查看详情 */
+    const box = U.$('trayBatt');
+    if (box) {
+      box.onclick = e => {
+        e.stopPropagation();
+        if (!batt) { U.toast('当前环境无法读取电池信息'); return; }
+        const lv = Math.round(batt.level * 100);
+        U.toast('电量 ' + lv + '%' +
+          (batt.charging ? ' · 充电中' : '') +
+          (Store.prefs.wakeOn ? ' · Wake On 已开启' : ''));
+      };
+    }
+
+    /* 页面重新可见时恢复 Wake Lock（切后台会被系统释放） */
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && Store.prefs.wakeOn && !wakeLock) {
+        acquire();
+      }
+    });
+
+    if (!('getBattery' in navigator)) { render(); return; }
+
+    try { batt = await navigator.getBattery(); }
+    catch (e) { batt = null; }
+
+    render();
+    if (!batt) return;
+
+    try {
+      batt.addEventListener('levelchange', onBatteryChange);
+      batt.addEventListener('chargingchange', onBatteryChange);
+    } catch (e) {}
+
+    onBatteryChange();
+
+    /* 恢复上次的 Wake On 状态 */
+    if (Store.prefs.wakeOn) {
+      if (batt.level * 100 >= LOW) acquire();
+      else Store.set('wakeOn', false);
+    }
+  }
+
+  return { init, setWakeOn, render };
 })();
 
 /* ============================================================
@@ -1980,6 +2278,7 @@ CUI5.Global = (() => {
 
 /* ============================================================
  * 0049-JS · Idle 空闲检测 → 最小化 → 跳转
+ * 「不主动切换旧版CUI」开启时整体停用
  * ============================================================ */
 CUI5.Idle = (() => {
   const CFG = CUI5.Config;
@@ -2221,6 +2520,7 @@ CUI5.App = (() => {
     CUI5.Desktop.init();
     CUI5.Fullscreen.init();
     CUI5.Global.init();
+    CUI5.Power.init();
 
     CUI5.Boot.start(() => {
       CUI5.Runtime.booted = true;
