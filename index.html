@@ -1,0 +1,2704 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<title>Acol · Account Control 0.02v</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+/* ============================================================
+ * 0000-CSS · 字体
+ * ============================================================ */
+@font-face{
+  font-family:'TFont';
+  src:url('TFont.ttf') format('truetype');
+  font-weight:400;font-style:normal;font-display:swap;
+}
+
+/* ============================================================
+ * 0001-CSS · 基础变量
+ * ============================================================ */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#05070d;
+  --panel:#0b0f17;
+  --panel2:#0f141e;
+  --hdr:#131926;
+  --acc:#6e9eff;
+  --acc-d:#3d5f9e;
+  --txt:#e6edf9;
+  --sub:#7c8ca6;
+  --bd:#1b2331;
+  --bd-2:#27334a;
+  --err:#ff6b6b;
+  --ok:#5ddc8f;
+}
+html,body{
+  width:100%;height:100%;overflow:hidden;
+  color:var(--txt);
+  font-family:'TFont','Segoe UI','Microsoft YaHei',sans-serif;
+  user-select:none;-webkit-user-select:none;
+  touch-action:none;overscroll-behavior:none;
+}
+body{
+  background:
+    radial-gradient(circle at 16% 10%,rgba(74,111,165,.22),transparent 55%),
+    radial-gradient(circle at 84% 90%,rgba(110,158,255,.12),transparent 58%),
+    var(--bg);
+}
+input{font-family:inherit;color:inherit;background:none;border:none;outline:none;
+  user-select:text;-webkit-user-select:text}
+button{font-family:inherit;border:none;background:none;color:inherit;cursor:pointer;border-radius:0}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:var(--bd-2);border-radius:0}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ============================================================
+ * 0002-CSS · 启动层
+ * ============================================================ */
+#bootLayer{
+  position:fixed;inset:0;z-index:9000;
+  background:#000;
+  display:none;align-items:center;justify-content:center;
+  opacity:1;transition:opacity .6s ease;
+}
+#bootLayer.show{display:flex}
+#bootLayer.fade{opacity:0}
+#bootVideo{
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  object-fit:contain;background:#000;
+  display:none;
+}
+.boot-fallback{
+  position:relative;
+  display:none;flex-direction:column;align-items:flex-start;gap:1em;
+  padding:2.2em 2.6em;
+  border:1px solid var(--bd-2);
+  border-left:3px solid var(--acc);
+  background:rgba(11,15,23,.85);
+}
+.boot-fallback.show{display:flex}
+.boot-brand{
+  font-size:clamp(2.8rem,6.4vw,5.4rem);
+  font-weight:800;letter-spacing:.2em;line-height:1;
+  background:linear-gradient(135deg,#ffffff,#b9cfff 55%,#6e9eff);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:fadeUp .9s ease;
+}
+.boot-sub{
+  font-size:.78rem;letter-spacing:.42em;text-transform:uppercase;color:#6d7f99;
+  animation:fadeUp .9s .15s both;
+}
+.boot-log{
+  margin-top:.9em;
+  font-family:'Consolas','Courier New',monospace;
+  font-size:.78rem;line-height:2.05;color:#4f6484;
+  min-height:6.4em;text-align:left;min-width:19em;
+  border-top:1px solid var(--bd);
+  padding-top:.9em;
+}
+.boot-line{animation:fadeUp .34s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ============================================================
+ * 0003-CSS · 主窗口比例
+ * ============================================================ */
+#acolStage{
+  position:fixed;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  padding:2vh 1.5vw;
+  z-index:10;
+}
+#acolWindow{
+  position:relative;
+  width:min(97vw, calc(96vh * 16 / 9));
+  aspect-ratio:16/9;
+  font-size:16px;
+  background:var(--panel);
+  border:1px solid var(--bd-2);
+  border-radius:0;
+  box-shadow:0 2em 5em rgba(0,0,0,.75);
+  overflow:hidden;
+  transition:font-size .28s cubic-bezier(.23,1,.32,1);
+  will-change:font-size;
+}
+#acolWindow::before{
+  content:'';position:absolute;inset:0;
+  pointer-events:none;z-index:90;opacity:.55;
+  background:
+    linear-gradient(var(--acc),var(--acc)) left  top    / 20px 2px no-repeat,
+    linear-gradient(var(--acc),var(--acc)) left  top    / 2px 20px no-repeat,
+    linear-gradient(var(--acc),var(--acc)) right top    / 20px 2px no-repeat,
+    linear-gradient(var(--acc),var(--acc)) right top    / 2px 20px no-repeat,
+    linear-gradient(var(--acc),var(--acc)) left  bottom / 20px 2px no-repeat,
+    linear-gradient(var(--acc),var(--acc)) left  bottom / 2px 20px no-repeat,
+    linear-gradient(var(--acc),var(--acc)) right bottom / 20px 2px no-repeat,
+    linear-gradient(var(--acc),var(--acc)) right bottom / 2px 20px no-repeat;
+}
+
+/* --- 顶部读条 --- */
+#topBar{
+  position:absolute;left:0;right:0;top:0;height:3px;
+  z-index:95;pointer-events:none;
+  opacity:0;transition:opacity .25s ease;
+}
+#topBar.show{opacity:1}
+#topBarIn{
+  height:100%;width:0%;
+  background:linear-gradient(90deg,#3d5f9e,#6e9eff 55%,#b9d2ff);
+  box-shadow:0 0 12px rgba(110,158,255,.85);
+  transition:width .16s linear;
+}
+
+/* ============================================================
+ * 0004-CSS · 页面容器
+ * ============================================================ */
+.page{
+  position:absolute;inset:0;
+  display:none;flex-direction:column;
+  padding:2.1em 2.4em 1.5em;
+  opacity:0;
+}
+.page.active{
+  display:flex;
+  animation:pageIn .3s cubic-bezier(.23,1,.32,1) forwards;
+}
+@keyframes pageIn{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:none}
+}
+
+/* ============================================================
+ * 0005-CSS · 通用按钮
+ * ============================================================ */
+.btn{
+  position:relative;
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:.82em 1.6em;
+  font-size:.78em;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  border:1px solid var(--bd-2);
+  border-radius:0;
+  background:transparent;
+  color:var(--txt);
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background .18s,border-color .18s,color .18s;
+}
+.btn:hover{background:rgba(255,255,255,.05)}
+.btn i{margin-right:.5em;font-size:.92em}
+.btn.primary{
+  background:var(--acc);border-color:var(--acc);
+  color:#04101f;font-weight:700;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%);
+}
+.btn.primary:hover{background:#8db3ff;border-color:#8db3ff}
+.btn.ghost:hover{border-color:var(--acc);color:var(--acc);background:rgba(110,158,255,.07)}
+.btn.small{padding:.55em 1.05em;font-size:.7em}
+
+.acol-version{
+  position:absolute;left:2.4em;bottom:.75em;
+  font-size:.64em;letter-spacing:.2em;
+  color:rgba(124,140,166,.55);
+  pointer-events:none;z-index:40;
+  font-family:'Consolas',monospace;
+  text-transform:uppercase;
+}
+.settings-fab{
+  position:absolute;right:1em;bottom:.85em;
+  width:2.7em;height:2.7em;
+  border-radius:0;
+  display:flex;align-items:center;justify-content:center;
+  background:transparent;
+  border:1px solid var(--bd-2);
+  color:#a9bcd8;font-size:1.05em;
+  z-index:40;
+  transition:background .2s,border-color .2s,color .2s,transform .4s cubic-bezier(.23,1,.32,1);
+}
+.settings-fab:hover{
+  background:rgba(110,158,255,.18);
+  border-color:var(--acc);color:#fff;
+  transform:rotate(90deg);
+}
+
+/* ============================================================
+ * 0006-CSS · 品牌左列
+ * ============================================================ */
+.p01-grid{
+  flex:1;display:grid;
+  grid-template-columns:15.5em 1fr;
+  gap:2.2em;min-height:0;
+}
+.p01-side{
+  display:flex;flex-direction:column;
+  border-right:1px solid var(--bd);
+  padding-right:1.9em;
+  min-height:0;
+}
+.p01-brand{display:flex;align-items:center;gap:.55em}
+.p01-brand-mark{
+  width:.66em;height:.66em;background:var(--acc);
+  box-shadow:0 0 14px rgba(110,158,255,.7);
+  flex-shrink:0;
+}
+.brand{
+  font-size:3.3em;font-weight:800;
+  letter-spacing:.16em;line-height:.95;
+  background:linear-gradient(135deg,#ffffff,#a9c5ff 60%,#6e9eff);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.p01-brand-sub{
+  margin-top:1.1em;
+  font-size:.68em;letter-spacing:.26em;line-height:1.9;
+  color:var(--sub);text-transform:uppercase;
+}
+.p01-side-meta{
+  margin-top:auto;
+  border-top:1px solid var(--bd);
+  padding-top:.95em;
+  display:flex;flex-direction:column;gap:.55em;
+}
+.meta-line{
+  display:flex;justify-content:space-between;
+  font-size:.62em;letter-spacing:.16em;text-transform:uppercase;
+  font-family:'Consolas',monospace;
+}
+.meta-line span{color:#4e5f7a}
+.meta-line b{color:#9db2d0;font-weight:500}
+
+/* ============================================================
+ * 0007-CSS · 页面01用户选择
+ * ============================================================ */
+.p01-main{display:flex;flex-direction:column;min-height:0;gap:1em}
+.p01-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:1em;
+  border-bottom:1px solid var(--bd);
+  padding-bottom:.75em;flex-shrink:0;
+}
+.p01-eyebrow{
+  font-size:.66em;letter-spacing:.26em;color:var(--acc);
+  text-transform:uppercase;font-family:'Consolas',monospace;
+}
+.p01-hint{
+  font-size:.68em;letter-spacing:.1em;color:var(--sub);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.p01-hint b{color:#c6d8f5;font-weight:500}
+
+.acct-list{
+  flex:1;min-height:0;
+  display:flex;flex-direction:column;gap:.55em;
+  overflow-y:auto;overflow-x:hidden;
+  padding-right:.25em;
+}
+.acct-card{
+  position:relative;
+  display:flex;align-items:center;gap:1em;
+  width:100%;
+  padding:.78em 1em;
+  border:1px solid var(--bd);
+  border-left:3px solid var(--bd-2);
+  background:linear-gradient(90deg,rgba(255,255,255,.035),rgba(255,255,255,0) 65%);
+  cursor:pointer;
+  transition:border-color .18s,background .18s,transform .18s;
+  flex-shrink:0;
+}
+.acct-card:hover{
+  border-color:var(--bd-2);
+  border-left-color:var(--acc);
+  background:rgba(110,158,255,.055);
+  transform:translateX(3px);
+}
+.acct-card.sel{
+  border-left-color:var(--acc);
+  border-color:rgba(110,158,255,.4);
+  background:rgba(110,158,255,.1);
+}
+.acct-card.sel::after{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:var(--acc);box-shadow:0 0 12px rgba(110,158,255,.8);
+}
+.acct-card.auto{
+  border-left-color:var(--acc);
+  border-color:rgba(110,158,255,.34);
+  background:linear-gradient(90deg,rgba(110,158,255,.1),rgba(110,158,255,0) 70%);
+}
+.avatar{
+  width:2.85em;height:2.85em;border-radius:0;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(255,255,255,.14);
+  color:#cfe0ff;flex-shrink:0;
+}
+.avatar i{font-size:1.2em}
+.acct-card.sel .avatar,
+.acct-card.auto .avatar{border-color:rgba(110,158,255,.8)}
+.acct-body{
+  flex:1;min-width:0;
+  display:flex;flex-direction:column;gap:.24em;
+}
+.acct-name{
+  font-size:.94em;color:#e8eefc;letter-spacing:.03em;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.acct-sub{
+  font-size:.6em;letter-spacing:.18em;text-transform:uppercase;
+  color:#5b6b85;font-family:'Consolas',monospace;
+}
+.acct-card.sel .acct-sub,
+.acct-card.auto .acct-sub{color:#7fa2dd}
+.acct-go{
+  color:#2c3a52;font-size:.74em;
+  transform:translateX(-.35em);
+  transition:color .18s,transform .18s;
+  flex-shrink:0;
+}
+.acct-card:hover .acct-go,
+.acct-card.sel .acct-go{color:var(--acc);transform:translateX(0)}
+
+.acct-auto{
+  display:inline-flex;align-items:center;gap:.45em;
+  padding:.34em .75em;
+  border:1px solid rgba(110,158,255,.5);
+  background:rgba(110,158,255,.14);
+  color:#c0d6ff;
+  font-size:.64em;letter-spacing:.08em;
+  font-family:'Consolas',monospace;
+  flex-shrink:0;
+  animation:pulse 1.05s ease-in-out infinite;
+}
+.acct-auto i{font-size:.95em;color:var(--acc)}
+.acct-auto b{font-weight:600;min-width:2.8em;text-align:right}
+@keyframes pulse{
+  0%,100%{opacity:1}
+  50%{opacity:.55}
+}
+
+.p01-foot{
+  flex-shrink:0;
+  display:flex;justify-content:flex-end;align-items:center;gap:.75em;
+  padding-right:3.4em;
+}
+
+/* ============================================================
+ * 0008-CSS · 通用分栏
+ * ============================================================ */
+.split{
+  flex:1;display:grid;
+  grid-template-columns:15.5em 1fr;
+  gap:2.2em;min-height:0;
+}
+.split-side{
+  display:flex;flex-direction:column;justify-content:center;
+  border-right:1px solid var(--bd);
+  padding-right:1.9em;
+  min-height:0;
+}
+.split-main{
+  display:flex;flex-direction:column;justify-content:center;
+  min-height:0;gap:1.1em;
+}
+.split-idx{
+  font-size:4.4em;font-weight:800;line-height:.82;
+  color:transparent;
+  -webkit-text-stroke:1px rgba(110,158,255,.38);
+  letter-spacing:.02em;
+  font-family:'Consolas',monospace;
+}
+.split-title{
+  margin-top:.3em;
+  font-size:1.8em;font-weight:700;
+  letter-spacing:.14em;line-height:1.12;
+  color:var(--txt);
+}
+.split-desc{
+  margin-top:.95em;
+  font-size:.68em;letter-spacing:.16em;
+  color:var(--sub);line-height:1.9;
+  text-transform:uppercase;
+}
+.split-desc i{color:var(--acc);margin-right:.4em}
+
+/* ============================================================
+ * 0009-CSS · 表单
+ * ============================================================ */
+.form-body{
+  display:flex;flex-direction:column;gap:1.2em;
+  max-width:26em;width:100%;
+}
+.field{display:flex;flex-direction:column;gap:.45em}
+.field-label{
+  font-size:.64em;letter-spacing:.22em;
+  text-transform:uppercase;color:#5b6b85;
+  font-family:'Consolas',monospace;
+}
+.field-label b{color:var(--acc);font-weight:500;margin-right:.6em}
+.field input{
+  width:100%;
+  padding:.66em .1em;
+  background:transparent;
+  border:none;
+  border-bottom:1px solid var(--bd-2);
+  border-radius:0;
+  color:var(--txt);
+  font-size:.94em;
+  letter-spacing:.05em;
+  transition:border-color .2s,background .2s;
+}
+.field input::placeholder{color:#3f4c62;letter-spacing:.06em}
+.field input:focus{
+  border-bottom-color:var(--acc);
+  background:rgba(110,158,255,.06);
+}
+.field input.err{
+  border-bottom-color:var(--err);
+  background:rgba(255,107,107,.07);
+}
+.form-foot{
+  display:flex;justify-content:flex-end;gap:.75em;
+  padding-right:3.4em;
+}
+
+/* ============================================================
+ * 0010-CSS · 页面05系统选择
+ * ============================================================ */
+.p05-avatar{
+  width:3.8em;height:3.8em;border-radius:0;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(110,158,255,.45);
+  box-shadow:0 0 26px rgba(110,158,255,.18);
+  color:#cfe0ff;
+  flex-shrink:0;
+}
+.p05-avatar i{font-size:1.7em}
+.p05-title{
+  margin-top:.9em;
+  font-size:1.55em;font-weight:700;letter-spacing:.06em;
+  word-break:break-all;line-height:1.2;
+}
+.p05-sub{
+  margin-top:.5em;
+  font-size:.66em;letter-spacing:.2em;
+  color:var(--sub);text-transform:uppercase;
+}
+.p05-tag{
+  margin-top:.45em;
+  display:inline-flex;align-items:center;gap:.4em;
+  font-size:.6em;letter-spacing:.2em;color:var(--ok);
+  text-transform:uppercase;font-family:'Consolas',monospace;
+}
+.p05-tag::before{
+  content:'';width:.45em;height:.45em;background:var(--ok);
+  box-shadow:0 0 8px var(--ok);
+}
+
+.p05-choices{
+  display:flex;flex-direction:column;gap:.6em;
+  width:100%;
+}
+.p05-choice{
+  display:flex;align-items:center;gap:1em;
+  width:100%;padding:.9em 1.1em;
+  border:1px solid var(--bd);
+  border-left:3px solid var(--bd-2);
+  background:linear-gradient(90deg,rgba(255,255,255,.03),rgba(255,255,255,0) 70%);
+  color:var(--txt);
+  text-align:left;
+  cursor:pointer;
+  transition:border-color .18s,background .18s,transform .18s;
+}
+.p05-choice:hover{
+  border-color:var(--bd-2);border-left-color:var(--acc);
+  background:rgba(110,158,255,.06);
+  transform:translateX(3px);
+}
+.p05-choice.on{
+  border-color:rgba(110,158,255,.4);
+  border-left-color:var(--acc);
+  background:rgba(110,158,255,.1);
+}
+.p05-idx{
+  font-size:.64em;letter-spacing:.1em;color:#3d4b62;
+  font-family:'Consolas',monospace;flex-shrink:0;
+}
+.p05-choice.on .p05-idx{color:var(--acc)}
+.p05-ico{font-size:1.2em;color:var(--acc);flex-shrink:0;width:1.25em;text-align:center}
+.p05-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:.22em}
+.p05-txt b{font-size:.95em;font-weight:600;letter-spacing:.05em}
+.p05-txt em{
+  font-style:normal;font-size:.62em;letter-spacing:.14em;
+  color:#5b6b85;text-transform:uppercase;
+}
+.p05-go{
+  color:#2c3a52;font-size:.74em;flex-shrink:0;
+  transform:translateX(-.35em);
+  transition:color .18s,transform .18s;
+}
+.p05-choice:hover .p05-go,
+.p05-choice.on .p05-go{color:var(--acc);transform:translateX(0)}
+
+.p05-foot{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:1em;flex-wrap:wrap;
+  padding-right:.4em;
+}
+.p05-count{
+  font-size:.66em;letter-spacing:.14em;color:var(--sub);
+  font-family:'Consolas',monospace;text-transform:uppercase;
+  text-align:right;
+}
+
+/* ============================================================
+ * 0011-CSS · 设置窗口
+ * ============================================================ */
+#settingsOverlay{
+  position:absolute;inset:0;
+  display:none;align-items:stretch;justify-content:stretch;
+  background:rgba(5,7,13,.78);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+  z-index:60;
+  padding:0;
+}
+#settingsOverlay.show{display:flex;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+#settingsPanel{
+  width:100%;height:100%;
+  display:flex;flex-direction:column;
+  background:var(--panel2);
+  border:none;
+  box-shadow:none;
+  opacity:0;transform:translateY(10px) scale(.99);
+  transition:opacity .24s ease,transform .24s cubic-bezier(.23,1,.32,1);
+}
+#settingsPanel.show{opacity:1;transform:none}
+
+.set-head{
+  flex-shrink:0;
+  display:flex;align-items:center;gap:1em;
+  padding:.95em 1.6em;
+  background:var(--hdr);
+  border-bottom:1px solid var(--bd-2);
+}
+.set-head-title{
+  font-size:.72em;letter-spacing:.3em;color:var(--acc);
+  font-family:'Consolas',monospace;text-transform:uppercase;
+}
+.set-head-sub{
+  flex:1;font-size:.62em;letter-spacing:.2em;color:#4e5f7a;
+  text-transform:uppercase;font-family:'Consolas',monospace;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.set-close{
+  width:2em;height:2em;border-radius:0;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--bd-2);
+  color:var(--sub);font-size:1.05em;line-height:1;
+  transition:background .18s,border-color .18s,color .18s;
+}
+.set-close:hover{
+  background:rgba(255,107,107,.15);
+  border-color:rgba(255,107,107,.55);color:#ff9a9a;
+}
+
+.set-body{
+  flex:1;min-height:0;overflow-y:auto;
+  display:grid;
+  grid-template-columns:repeat(2, minmax(0, 30em));
+  justify-content:center;
+  gap:0 3.2em;
+  padding:1.6em 2.2em 2.2em;
+  touch-action:pan-y;
+}
+.set-col{display:flex;flex-direction:column;min-width:0}
+.set-group{
+  padding:.95em 0;
+  border-bottom:1px solid var(--bd);
+}
+.set-group:last-child{border-bottom:none}
+.set-title{
+  font-size:.64em;letter-spacing:.22em;text-transform:uppercase;
+  color:#5b6b85;margin-bottom:.75em;
+  font-family:'Consolas',monospace;
+}
+.set-title::before{content:'// ';color:var(--acc)}
+.set-label{font-size:.86em;color:#dbe6f7;letter-spacing:.04em}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:1em}
+
+.um-row{
+  display:flex;align-items:center;gap:.7em;
+  padding:.55em .5em;
+  border:1px solid transparent;
+  cursor:pointer;
+  transition:background .18s,border-color .18s;
+}
+.um-row:hover{background:rgba(255,255,255,.045);border-color:var(--bd)}
+.um-avatar{
+  width:2em;height:2em;border-radius:0;
+  display:flex;align-items:center;justify-content:center;
+  color:#cfe0ff;flex-shrink:0;
+  border:1px solid rgba(255,255,255,.12);
+}
+.um-avatar i{font-size:.86em}
+.um-name{
+  flex:1;font-size:.86em;
+  display:flex;align-items:center;gap:.45em;
+  overflow:hidden;min-width:0;
+}
+.um-name > span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.um-tag{
+  font-size:.58em;padding:.18em .52em;
+  border:1px solid rgba(110,158,255,.4);
+  color:#9bbcff;flex-shrink:0;letter-spacing:.1em;
+}
+.um-edit{font-size:.72em;color:#3d4b62;flex-shrink:0}
+.um-row:hover .um-edit{color:var(--acc)}
+.um-editor{padding:.65em .35em .95em;animation:fadeUp .2s ease}
+.um-icons{display:grid;grid-template-columns:repeat(6,1fr);gap:.4em}
+.um-icon{
+  aspect-ratio:1;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--bd-2);border-radius:0;
+  cursor:pointer;color:#a9bcd8;font-size:.9em;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.um-icon:hover{background:rgba(255,255,255,.08)}
+.um-icon.on{border-color:var(--acc);background:rgba(110,158,255,.2);color:#fff}
+.um-grads{display:flex;gap:.45em;margin-top:.75em;flex-wrap:wrap}
+.um-grad{
+  width:1.4em;height:1.4em;border-radius:0;
+  cursor:pointer;border:1px solid transparent;
+  transition:transform .15s,border-color .15s;
+}
+.um-grad:hover{transform:scale(1.12)}
+.um-grad.on{border-color:#fff;box-shadow:0 0 0 1px var(--acc)}
+
+.np-row{
+  display:flex;align-items:center;gap:.75em;
+  padding:.5em .5em;
+  transition:background .18s;
+}
+.np-row:hover{background:rgba(255,255,255,.045)}
+.np-avatar{
+  width:1.8em;height:1.8em;border-radius:0;
+  display:flex;align-items:center;justify-content:center;
+  color:#cfe0ff;flex-shrink:0;
+  border:1px solid rgba(255,255,255,.12);
+}
+.np-avatar i{font-size:.8em}
+.np-name{
+  flex:1;font-size:.84em;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.np-pass{
+  display:flex;gap:.55em;align-items:center;
+  padding:.35em 0 .8em .5em;
+  animation:fadeUp .22s ease;
+}
+.np-pass input{
+  flex:1;
+  padding:.48em .7em;
+  background:rgba(255,255,255,.05);
+  border:1px solid var(--bd-2);border-radius:0;
+  font-size:.8em;color:var(--txt);
+  transition:border-color .2s;
+}
+.np-pass input:focus{border-color:var(--acc);background:rgba(110,158,255,.07)}
+
+.switch{
+  width:2.7em;height:1.25em;border-radius:0;
+  background:rgba(255,255,255,.12);
+  position:relative;cursor:pointer;flex-shrink:0;
+  transition:background .22s;
+}
+.switch::after{
+  content:'';position:absolute;top:.16em;left:.16em;
+  width:.93em;height:.93em;border-radius:0;
+  background:#fff;transition:transform .22s;
+}
+.switch.on{background:var(--acc)}
+.switch.on::after{transform:translateX(1.45em)}
+
+.set-expand{
+  overflow:hidden;max-height:0;opacity:0;
+  transition:max-height .3s ease,opacity .3s ease,margin .3s ease;
+}
+.set-expand.open{max-height:22em;opacity:1;margin-top:.75em}
+
+.acct-select{display:flex;flex-direction:column;gap:.32em}
+.al-item{
+  display:flex;align-items:center;gap:.7em;
+  padding:.52em .6em;border:1px solid transparent;
+  cursor:pointer;
+  transition:background .18s,border-color .18s;
+}
+.al-item:hover{background:rgba(255,255,255,.05);border-color:var(--bd)}
+.al-item.on{background:rgba(110,158,255,.14);border-color:rgba(110,158,255,.45)}
+.al-avatar{
+  width:1.6em;height:1.6em;border-radius:0;
+  display:flex;align-items:center;justify-content:center;
+  color:#cfe0ff;flex-shrink:0;
+  border:1px solid rgba(255,255,255,.12);
+}
+.al-avatar i{font-size:.7em}
+.al-name{
+  flex:1;font-size:.82em;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.al-check{font-size:.7em;color:var(--acc);opacity:0;transition:opacity .2s}
+.al-item.on .al-check{opacity:1}
+.set-empty{
+  text-align:center;font-size:.74em;color:#5b6b85;
+  padding:.95em .4em;line-height:1.9;letter-spacing:.05em;
+}
+.set-empty span{font-size:.88em;opacity:.7}
+
+.seg{
+  display:flex;gap:1px;
+  margin-top:.75em;
+  border:1px solid var(--bd-2);
+}
+.seg span{
+  flex:1;text-align:center;
+  padding:.55em .4em;
+  font-size:.78em;color:var(--sub);
+  cursor:pointer;white-space:nowrap;
+  transition:background .18s,color .18s;
+}
+.seg span:hover{background:rgba(255,255,255,.06)}
+.seg span.on{background:var(--acc);color:#04101f;font-weight:700}
+
+/* ============================================================
+ * 0012-CSS · Toast
+ * ============================================================ */
+#toast{
+  position:fixed;left:50%;bottom:2.4em;
+  transform:translateX(-50%) translateY(.6em);
+  background:var(--panel2);
+  border:1px solid var(--bd-2);
+  border-left:3px solid var(--acc);
+  color:#e6edf9;
+  padding:.66em 1.4em;border-radius:0;
+  font-size:.82rem;letter-spacing:.05em;
+  box-shadow:0 .6em 1.8em rgba(0,0,0,.55);
+  z-index:9500;
+  opacity:0;pointer-events:none;
+  transition:opacity .25s,transform .25s;
+  max-width:80vw;text-align:center;
+}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#toast.err{border-left-color:var(--err);color:#ffb3b3}
+
+/* ============================================================
+ * 0013-CSS · 响应式
+ * ============================================================ */
+@media (max-width:820px){
+  .p01-grid,.split{grid-template-columns:12em 1fr;gap:1.5em}
+  .p01-side,.split-side{padding-right:1.3em}
+  .brand{font-size:2.4em}
+  .split-idx{font-size:3.3em}
+  .split-title{font-size:1.4em}
+  .set-body{grid-template-columns:minmax(0, 1fr);gap:0;padding:1.2em 1.4em 1.6em}
+}
+@media (max-width:640px){
+  #acolWindow{width:99vw;border-radius:0}
+  .page{padding:1.5em 1.2em 1.2em}
+  .acol-version{display:none}
+  .settings-fab{right:.7em;bottom:.6em;width:2.2em;height:2.2em}
+
+  .p01-grid,.split{grid-template-columns:1fr;gap:.9em}
+  .p01-side,.split-side{
+    border-right:none;
+    border-bottom:1px solid var(--bd);
+    padding-right:0;padding-bottom:.85em;
+    flex-direction:row;align-items:center;gap:.9em;
+    justify-content:flex-start;
+  }
+  .p01-side-meta{display:none}
+  .p01-brand-sub{display:none}
+  .brand{font-size:2em}
+  .split-idx{display:none}
+  .split-title{font-size:1.2em;margin:0}
+  .split-desc{display:none}
+  .split-side .p05-title{margin:0;font-size:1.05em}
+  .split-side .p05-sub,.split-side .p05-tag{display:none}
+  .p05-avatar{width:2.5em;height:2.5em}
+  .p05-avatar i{font-size:1.15em}
+
+  .p01-foot{padding-right:2.9em;gap:.5em}
+  .form-foot{padding-right:2.9em}
+  .btn{font-size:.7em;padding:.7em 1.15em}
+  .acct-card{padding:.65em .75em}
+  .avatar{width:2.35em;height:2.35em}
+  .acct-name{font-size:.86em}
+  .acct-auto{font-size:.58em;padding:.3em .6em}
+  .set-body{padding:1em 1.1em 1.4em}
+  .set-head{padding:.8em 1.1em}
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+ * 0014-HTML · 启动层
+ * ============================================================ -->
+<div id="bootLayer">
+  <video id="bootVideo" muted playsinline></video>
+  <div class="boot-fallback" id="bootFallback">
+    <div class="boot-brand">ACOL</div>
+    <div class="boot-sub">Welcome Enter Account Control</div>
+    <div class="boot-log" id="bootLog"></div>
+  </div>
+</div>
+
+<!-- ============================================================
+ * 0015-HTML · 主窗口
+ * ============================================================ -->
+<div id="acolStage">
+  <div id="acolWindow">
+
+    <!-- 顶部读条 -->
+    <div id="topBar"><div id="topBarIn"></div></div>
+
+    <!-- ---------- 0016-HTML · 页面01 用户选择 ---------- -->
+    <section class="page page-01 active" id="page01">
+      <div class="p01-grid">
+
+        <aside class="p01-side">
+          <div class="p01-brand">
+            <span class="p01-brand-mark"></span>
+            <h1 class="brand">ACOL</h1>
+          </div>
+          <div class="p01-brand-sub">Welcome Enter<br>Account Control</div>
+          <div class="p01-side-meta">
+            <div class="meta-line"><span>VER</span><b>0.02v</b></div>
+            <div class="meta-line"><span>SYS</span><b>ACOL-OS</b></div>
+            <div class="meta-line"><span>SLOT</span><b id="p01Count">01 / 04</b></div>
+          </div>
+        </aside>
+
+        <div class="p01-main">
+          <div class="p01-bar">
+            <span class="p01-eyebrow">// Select Account</span>
+            <span class="p01-hint" id="p01Hint">选择账户以继续</span>
+          </div>
+
+          <div class="acct-list" id="acctGrid"></div>
+
+          <div class="p01-foot">
+            <button class="btn ghost" id="btnCAN">Create Account Now!</button>
+            <button class="btn primary" id="btnSIN">Sign In Now!</button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ---------- 0017-HTML · 页面02 创建账户 ---------- -->
+    <section class="page page-02" id="page02">
+      <div class="split">
+        <aside class="split-side">
+          <div class="split-idx">02</div>
+          <h2 class="split-title">CREATE<br>ACCOUNT</h2>
+          <p class="split-desc"><i class="fas fa-angle-right"></i>Account Control<br>新建本地账户</p>
+        </aside>
+        <div class="split-main">
+          <div class="form-body">
+            <label class="field">
+              <span class="field-label"><b>01</b>Account</span>
+              <input id="regName" type="text" maxlength="24" placeholder="Enter Your Account" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="field">
+              <span class="field-label"><b>02</b>Password</span>
+              <input id="regPass" type="password" maxlength="18" placeholder="Enter Your Password" autocomplete="new-password">
+            </label>
+            <label class="field">
+              <span class="field-label"><b>03</b>Confirm Password</span>
+              <input id="regPass2" type="password" maxlength="18" placeholder="Enter Your Password" autocomplete="new-password">
+            </label>
+          </div>
+          <div class="form-foot">
+            <button class="btn ghost" id="btnRegCancel">Cancel</button>
+            <button class="btn primary" id="btnRegSubmit">Sign In Now!</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 0018-HTML · 页面04 登录 ---------- -->
+    <section class="page page-04" id="page04">
+      <div class="split">
+        <aside class="split-side">
+          <div class="split-idx">04</div>
+          <h2 class="split-title">SIGN<br>IN</h2>
+          <p class="split-desc" id="p04Sub"><i class="fas fa-angle-right"></i>Account Control<br>验证身份</p>
+        </aside>
+        <div class="split-main">
+          <div class="form-body">
+            <label class="field">
+              <span class="field-label"><b>01</b>Account</span>
+              <input id="loginName" type="text" maxlength="24" placeholder="Enter Your Account" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="field">
+              <span class="field-label"><b>02</b>Password</span>
+              <input id="loginPass" type="password" maxlength="18" placeholder="Enter Your Password" autocomplete="current-password">
+            </label>
+          </div>
+          <div class="form-foot">
+            <button class="btn ghost" id="btnLoginCancel">Cancel</button>
+            <button class="btn primary" id="btnLoginSubmit">Sign In Now!</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 0019-HTML · 页面05 系统选择 ---------- -->
+    <section class="page page-05" id="page05">
+      <div class="split">
+        <aside class="split-side">
+          <div class="p05-avatar" id="p05Avatar"><i class="fas fa-user"></i></div>
+          <h2 class="p05-title" id="p05Title">Welcome</h2>
+          <p class="p05-sub" id="p05Sub">选择要进入的系统</p>
+          <span class="p05-tag">Signed In</span>
+        </aside>
+        <div class="split-main">
+          <div class="p05-choices" id="p05Choices">
+            <button class="p05-choice" data-v="CUI5-OS">
+              <span class="p05-idx">01</span>
+              <i class="fas fa-layer-group p05-ico"></i>
+              <span class="p05-txt">
+                <b>CUI5-OS</b>
+                <em>CUI5-OS轻量化操作系统</em>
+              </span>
+              <i class="fas fa-arrow-right p05-go"></i>
+            </button>
+            <button class="p05-choice" data-v="CUI4">
+              <span class="p05-idx">02</span>
+              <i class="fas fa-display p05-ico"></i>
+              <span class="p05-txt">
+                <b>CUI4</b>
+                <em>CUI4 旧浏览器首页</em>
+              </span>
+              <i class="fas fa-arrow-right p05-go"></i>
+            </button>
+          </div>
+          <div class="p05-foot">
+            <button class="btn ghost" id="p05Back"><i class="fas fa-arrow-left"></i>Back</button>
+            <p class="p05-count" id="p05Count">3.0 秒后自动进入 CUI5-OS</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 0020-HTML · 设置窗口 ---------- -->
+    <div id="settingsOverlay">
+      <aside id="settingsPanel">
+        <div class="set-head">
+          <span class="set-head-title">Setting</span>
+          <span class="set-head-sub">Acol · Account Control</span>
+          <button class="set-close" id="setClose">&times;</button>
+        </div>
+
+        <div class="set-body">
+          <div class="set-col">
+            <div class="set-group">
+              <div class="set-title">用户管理</div>
+              <div id="userManageList"></div>
+            </div>
+            <div class="set-group">
+              <div class="set-title">登录无需密码</div>
+              <div id="noPassList"></div>
+            </div>
+          </div>
+
+          <div class="set-col">
+            <div class="set-group">
+              <div class="set-row">
+                <div class="set-label">自动登录</div>
+                <div class="switch" id="swAutoLogin"></div>
+              </div>
+              <div class="set-expand" id="autoLoginExpand">
+                <div class="acct-select" id="autoLoginSelect"></div>
+              </div>
+            </div>
+
+            <div class="set-group">
+              <div class="set-label">自动进入</div>
+              <div class="seg" id="segAutoEnter">
+                <span data-v="CUI5-OS">CUI5-OS</span>
+                <span data-v="CUI4">CUI4</span>
+              </div>
+            </div>
+
+            <div class="set-group">
+              <div class="set-label">窗口大小</div>
+              <div class="seg" id="segWinSize">
+                <span data-v="max">最大</span>
+                <span data-v="large">大</span>
+                <span data-v="default">默认</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 左下角版本号 -->
+    <div class="acol-version">Account Control · 0.02v</div>
+
+    <!-- 右下角设置按钮 -->
+    <button class="settings-fab" id="settingsFab" title="Setting"><i class="fas fa-cog"></i></button>
+
+  </div>
+</div>
+
+<!-- ============================================================
+ * 0021-HTML · Toast
+ * ============================================================ -->
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+ * 0022-JS · 命名空间
+ * ============================================================ */
+window.ACOL = window.ACOL || {};
+
+/* ============================================================
+ * 0023-JS · Config 配置
+ * ============================================================ */
+ACOL.Config = (() => {
+  return {
+    VERSION: '0.02v',
+    ADMIN_NAME: 'CTRAS',
+    ADMIN_PASS: 'Chyteras',
+    MAX_ACCOUNTS: 4,
+    NAME_MAX: 24,
+    PASS_MAX: 18,
+    STORE_KEY: 'acol_data_v2',
+    VIDEO_SRC: 'AcolStart.mp4',
+
+    /* 启动 */
+    BOOT_HARD_TIMEOUT: 20000,
+    BOOT_VIDEO_WAIT: 3200,
+    BOOT_FALLBACK_STEP: 520,
+
+    /* 导航 / 倒计时 */
+    PAGE_NAV_DELAY: 500,
+    AUTO_LOGIN_DELAY: 3000,
+    P05_COUNTDOWN: 3,
+
+    /* 界面缩放 */
+    ZOOM_LEVELS: ['default', 'large', 'max'],
+    ZOOM_SCALE: { default: 1, large: 1.1, max: 1.22 },
+    ZOOM_LABEL: { default: '默认', large: '大', max: '最大' },
+
+    /* 字号换算 */
+    FONT_RATIO: 0.0104,
+    FONT_MIN: 10,
+    FONT_MAX: 22,
+    FONT_HARD_MAX: 26
+  };
+})();
+
+/* ============================================================
+ * 0024-JS · Runtime 运行状态
+ * ============================================================ */
+ACOL.Runtime = {
+  booted: false
+};
+
+/* ============================================================
+ * 0025-JS · Utils 工具
+ * ============================================================ */
+ACOL.Utils = (() => {
+  const $ = id => document.getElementById(id);
+  const qs = (sel, root) => (root || document).querySelector(sel);
+  const qsa = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]
+  ));
+
+  const el = (tag, cls, html) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html != null) n.innerHTML = html;
+    return n;
+  };
+
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+
+  let toastTimer = null;
+  function toast(msg, type) {
+    const t = $('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.className = 'show' + (type ? ' ' + type : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.className = ''; }, 2000);
+  }
+
+  const sanitizeAlnum = s => String(s || '').replace(/[^A-Za-z0-9]/g, '');
+  const isAlnum = s => /^[A-Za-z0-9]*$/.test(s);
+  const pad2 = n => String(n).padStart(2, '0');
+
+  return { $, qs, qsa, esc, el, clamp, toast, sanitizeAlnum, isAlnum, pad2 };
+})();
+
+/* ============================================================
+ * 0026-JS · Bus 事件总线
+ * ============================================================ */
+ACOL.Bus = (() => {
+  const map = new Map();
+  function on(name, fn) {
+    if (!map.has(name)) map.set(name, new Set());
+    map.get(name).add(fn);
+    return () => off(name, fn);
+  }
+  function off(name, fn) {
+    const set = map.get(name);
+    if (set) set.delete(fn);
+  }
+  function emit(name, payload) {
+    const set = map.get(name);
+    if (!set) return;
+    set.forEach(fn => { try { fn(payload); } catch (e) {} });
+  }
+  return { on, off, emit };
+})();
+
+/* ============================================================
+ * 0027-JS · Storage 持久化
+ * ============================================================ */
+ACOL.Storage = (() => {
+  function read(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function write(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); return true; }
+    catch (e) { return false; }
+  }
+  return { read, write };
+})();
+
+/* ============================================================
+ * 0028-JS · Store 数据模型
+ * ============================================================ */
+ACOL.Store = (() => {
+  const CFG = ACOL.Config;
+  const Storage = ACOL.Storage;
+  const KEY = CFG.STORE_KEY;
+  let data = null;
+
+  function defaults() {
+    return {
+      accounts: [{
+        id: 'acc_admin',
+        name: CFG.ADMIN_NAME,
+        pass: CFG.ADMIN_PASS,
+        admin: true,
+        noPass: false,
+        created: Date.now(),
+        avatar: { icon: 'fa-shield-halved', gi: 1 }
+      }],
+      settings: {
+        autoLogin: false,
+        autoLoginUser: null,
+        autoEnter: 'CUI5-OS',
+        windowSize: 'default'
+      },
+      lastUser: null
+    };
+  }
+
+  function normalizeAccount(a) {
+    const av = (a.avatar && typeof a.avatar === 'object') ? a.avatar : {};
+    return {
+      id: a.id || ('acc_' + Date.now() + Math.random().toString(36).slice(2, 7)),
+      name: String(a.name || '').slice(0, CFG.NAME_MAX),
+      pass: String(a.pass || '').slice(0, CFG.PASS_MAX),
+      admin: !!a.admin,
+      noPass: !!a.noPass,
+      created: a.created || Date.now(),
+      avatar: {
+        icon: typeof av.icon === 'string' ? av.icon : '',
+        gi: Number.isInteger(av.gi) ? av.gi : -1
+      }
+    };
+  }
+
+  function mergeDefaults(p) {
+    const d = defaults();
+    if (!p || !Array.isArray(p.accounts) || !p.accounts.length) return d;
+    if (!p.accounts.some(a => a.name === CFG.ADMIN_NAME)) {
+      p.accounts.unshift(d.accounts[0]);
+    }
+    return {
+      accounts: p.accounts.slice(0, CFG.MAX_ACCOUNTS).map(normalizeAccount),
+      settings: Object.assign({}, d.settings, p.settings || {}),
+      lastUser: p.lastUser || null
+    };
+  }
+
+  function load() {
+    if (data) return data;
+    const raw = Storage.read(KEY);
+    data = raw ? mergeDefaults(raw) : defaults();
+    save();
+    return data;
+  }
+
+  function save() { Storage.write(KEY, data); }
+
+  return {
+    load, save, normalizeAccount,
+    get data() { return load(); }
+  };
+})();
+
+/* ============================================================
+ * 0029-JS · Avatar 头像
+ * ============================================================ */
+ACOL.Avatar = (() => {
+  const ICONS = [
+    'fa-user', 'fa-user-tie', 'fa-user-ninja', 'fa-user-astronaut',
+    'fa-shield-halved', 'fa-robot', 'fa-rocket', 'fa-cat',
+    'fa-dog', 'fa-frog', 'fa-otter', 'fa-ghost'
+  ];
+  const GRADS = [
+    ['#3b4f78', '#232c42'],
+    ['#6e9eff', '#2b4d8f'],
+    ['#5ddc8f', '#1f6b47'],
+    ['#ff9f6e', '#8f4a2b'],
+    ['#c98bff', '#4d2b8f'],
+    ['#ff6b8a', '#8f2b3f'],
+    ['#4ad9d9', '#1f6b6b'],
+    ['#b9cfff', '#4a6fa5']
+  ];
+
+  function norm(acc) {
+    const a = (acc && acc.avatar) || {};
+    let icon = (typeof a.icon === 'string' && ICONS.indexOf(a.icon) >= 0) ? a.icon : '';
+    if (!icon) icon = (acc && acc.admin) ? 'fa-shield-halved' : 'fa-user';
+    let gi = Number.isInteger(a.gi) && a.gi >= 0 && a.gi < GRADS.length ? a.gi : -1;
+    if (gi < 0) gi = (acc && acc.admin) ? 1 : 0;
+    return { icon, gi };
+  }
+
+  function bg(gi) {
+    const g = GRADS[gi] || GRADS[0];
+    return 'linear-gradient(135deg,' + g[0] + ',' + g[1] + ')';
+  }
+
+  const inner = acc => '<i class="fas ' + norm(acc).icon + '"></i>';
+  const style = acc => 'background:' + bg(norm(acc).gi);
+
+  return { ICONS, GRADS, norm, bg, inner, style };
+})();
+
+/* ============================================================
+ * 0030-JS · Accounts 账户逻辑
+ * ============================================================ */
+ACOL.Accounts = (() => {
+  const CFG = ACOL.Config;
+  const U = ACOL.Utils;
+  const Store = ACOL.Store;
+
+  const all = () => Store.data.accounts;
+  const count = () => all().length;
+  const canCreate = () => count() < CFG.MAX_ACCOUNTS;
+  const findByName = n => all().find(a => a.name === n) || null;
+  const findById = id => all().find(a => a.id === id) || null;
+
+  const hasPassword = a => !!(a && a.pass);
+  const needPassword = a => hasPassword(a) && !a.noPass;
+  const eligible = () => all().filter(a => !needPassword(a));
+
+  function create(name, pass) {
+    name = U.sanitizeAlnum(name);
+    pass = U.sanitizeAlnum(pass);
+
+    if (!name) return { ok: false, msg: '请输入使用者名称' };
+    if (name.length > CFG.NAME_MAX) return { ok: false, msg: '使用者名称过长' };
+    if (pass.length > CFG.PASS_MAX) return { ok: false, msg: '密码过长' };
+    if (findByName(name)) return { ok: false, msg: '该使用者名称已存在' };
+    if (!canCreate()) return { ok: false, msg: '账户数量已达上限（共 4 个）' };
+
+    const acc = Store.normalizeAccount({ name, pass, admin: false, noPass: false });
+    all().push(acc);
+    Store.save();
+    ACOL.Bus.emit('accounts:changed', acc);
+    return { ok: true, account: acc };
+  }
+
+  function verify(name, pass) {
+    const acc = findByName(name);
+    if (!acc) return { ok: false, msg: '使用者名称不存在' };
+    if (needPassword(acc) && acc.pass !== pass) return { ok: false, msg: '密码错误' };
+    return { ok: true, account: acc };
+  }
+
+  function checkPass(id, pass) {
+    const acc = findById(id);
+    return !!acc && acc.pass === pass;
+  }
+
+  function setNoPass(id, v) {
+    const acc = findById(id);
+    if (!acc) return false;
+    acc.noPass = !!v;
+    Store.save();
+    ACOL.Bus.emit('accounts:changed', acc);
+    return true;
+  }
+
+  function setLastUser(name) {
+    Store.data.lastUser = name || null;
+    Store.save();
+  }
+
+  return {
+    all, count, canCreate, findByName, findById,
+    hasPassword, needPassword, eligible,
+    create, verify, checkPass, setNoPass, setLastUser
+  };
+})();
+
+/* ============================================================
+ * 0031-JS · Settings 偏好设置
+ * ============================================================ */
+ACOL.Settings = (() => {
+  const Store = ACOL.Store;
+  const s = () => Store.data.settings;
+
+  function apply() {
+    if (ACOL.Fit) ACOL.Fit.apply();
+  }
+
+  function set(key, val) {
+    s()[key] = val;
+    Store.save();
+    apply();
+    ACOL.Bus.emit('settings:changed', { key, val });
+  }
+
+  function zoomIn() {
+    const CFG = ACOL.Config;
+    const i = CFG.ZOOM_LEVELS.indexOf(s().windowSize || 'default');
+    if (i < CFG.ZOOM_LEVELS.length - 1) {
+      const next = CFG.ZOOM_LEVELS[i + 1];
+      set('windowSize', next);
+      ACOL.Utils.toast('窗口大小：' + CFG.ZOOM_LABEL[next]);
+    } else {
+      ACOL.Utils.toast('已达最大窗口尺寸');
+    }
+  }
+
+  function zoomOut() {
+    const CFG = ACOL.Config;
+    const i = CFG.ZOOM_LEVELS.indexOf(s().windowSize || 'default');
+    if (i > 0) {
+      const prev = CFG.ZOOM_LEVELS[i - 1];
+      set('windowSize', prev);
+      ACOL.Utils.toast('窗口大小：' + CFG.ZOOM_LABEL[prev]);
+    } else {
+      ACOL.Utils.toast('已是最小窗口尺寸');
+    }
+  }
+
+  return { get s() { return s(); }, set, apply, zoomIn, zoomOut };
+})();
+
+/* ============================================================
+ * 0032-JS · Fit 自适应比例
+ * ============================================================ */
+ACOL.Fit = (() => {
+  const CFG = ACOL.Config;
+  const U = ACOL.Utils;
+
+  let raf = null;
+
+  function apply() {
+    const win = U.$('acolWindow');
+    if (!win) return;
+
+    const w = win.clientWidth || window.innerWidth || 1280;
+    const lvl = (ACOL.Settings && ACOL.Settings.s.windowSize) || 'default';
+    const z = CFG.ZOOM_SCALE[lvl] || 1;
+
+    const base = U.clamp(w * CFG.FONT_RATIO, CFG.FONT_MIN, CFG.FONT_MAX);
+    const px = Math.min(CFG.FONT_HARD_MAX, base * z);
+
+    win.style.fontSize = px.toFixed(2) + 'px';
+  }
+
+  function schedule() {
+    if (raf) return;
+    raf = requestAnimationFrame(() => { raf = null; apply(); });
+  }
+
+  function init() {
+    apply();
+    window.addEventListener('resize', schedule, { passive: true });
+    window.addEventListener('orientationchange', schedule, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', schedule, { passive: true });
+    }
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(schedule).catch(() => {});
+    }
+  }
+
+  return { init, apply, schedule };
+})();
+
+/* ============================================================
+ * 0033-JS · Progress 顶部读条
+ * ============================================================ */
+ACOL.Progress = (() => {
+  const U = ACOL.Utils;
+
+  let timer = null;
+  let val = 0;
+  let token = 0;
+
+  const bar = () => U.$('topBar');
+  const inner = () => U.$('topBarIn');
+
+  function set(p) {
+    const n = inner();
+    if (!n) return;
+    val = Math.max(0, Math.min(100, p));
+    n.style.width = val + '%';
+  }
+
+  function show() { const b = bar(); if (b) b.classList.add('show'); }
+
+  function hide() {
+    const b = bar();
+    if (b) b.classList.remove('show');
+    setTimeout(() => { if (timer === null) set(0); }, 340);
+  }
+
+  function start() {
+    token++;
+    const my = token;
+
+    clearInterval(timer);
+    timer = null;
+
+    const n = inner();
+    if (n) n.style.transition = 'none';
+    set(0);
+    requestAnimationFrame(() => { if (n) n.style.transition = ''; });
+
+    show();
+    timer = setInterval(() => {
+      if (my !== token) return;
+      if (val < 90) set(val + (90 - val) * 0.12);
+    }, 90);
+
+    return my;
+  }
+
+  function tick(my, p) {
+    if (my === undefined || my !== token) return;
+    set(p);
+  }
+
+  function finish(my) {
+    if (my !== undefined && my !== token) return;
+    token++;
+    clearInterval(timer);
+    timer = null;
+    set(100);
+    setTimeout(() => { if (timer === null) hide(); }, 240);
+  }
+
+  function cancel(my) {
+    if (my !== undefined && my !== token) return;
+    token++;
+    clearInterval(timer);
+    timer = null;
+    set(0);
+    hide();
+  }
+
+  return { start, tick, finish, cancel, set, show, hide };
+})();
+
+/* ============================================================
+ * 0034-JS · Router 路由
+ * ============================================================ */
+ACOL.Router = (() => {
+  const CFG = ACOL.Config;
+  const Progress = ACOL.Progress;
+
+  const PAGES = ['page01', 'page02', 'page04', 'page05'];
+  const BACK = { page02: 'page01', page04: 'page01' };
+
+  const enterHooks = {};
+  const leaveHooks = {};
+
+  let current = null;
+  let navigating = false;
+
+  const onEnter = (id, fn) => { enterHooks[id] = fn; };
+  const onLeave = (id, fn) => { leaveHooks[id] = fn; };
+
+  function fire(map, id) {
+    if (map[id]) { try { map[id](); } catch (e) {} }
+  }
+
+  function go(id) {
+    if (PAGES.indexOf(id) < 0) return;
+
+    if (current && current !== id) fire(leaveHooks, current);
+
+    PAGES.forEach(p => {
+      const node = document.getElementById(p);
+      if (node) node.classList.toggle('active', p === id);
+    });
+
+    current = id;
+    fire(enterHooks, id);
+  }
+
+  function nav(id, cb) {
+    if (PAGES.indexOf(id) < 0) return;
+    if (navigating) return;
+
+    if (current === id) {
+      if (cb) { cb(); return; }
+      go(id);
+      return;
+    }
+
+    navigating = true;
+    const tk = Progress.start();
+
+    setTimeout(() => {
+      Progress.finish(tk);
+      navigating = false;
+      go(id);
+      if (cb) { try { cb(); } catch (e) {} }
+    }, CFG.PAGE_NAV_DELAY);
+  }
+
+  function back() {
+    const prev = BACK[current];
+    if (prev) { nav(prev); return true; }
+    return false;
+  }
+
+  return {
+    go, nav, back, onEnter, onLeave,
+    getCurrent: () => current,
+    isNavigating: () => navigating
+  };
+})();
+
+/* ============================================================
+ * 0035-JS · Boot 启动序列
+ * ============================================================ */
+ACOL.Boot = (() => {
+  const CFG = ACOL.Config;
+  const U = ACOL.Utils;
+
+  let finished = false;
+  let fallbackRan = false;
+  let onDone = null;
+  let checkTimer = null;
+  let hardTimer = null;
+
+  function log(text) {
+    const box = U.$('bootLog');
+    if (!box) return;
+    const line = document.createElement('div');
+    line.className = 'boot-line';
+    line.textContent = text;
+    box.appendChild(line);
+  }
+
+  function runFallback(done) {
+    const fb = U.$('bootFallback');
+    if (fb) fb.classList.add('show');
+
+    const lines = [
+      '> acol kernel initializing',
+      '> mounting account registry',
+      '> loading local session data',
+      '> account control ready'
+    ];
+    let i = 0;
+    const tick = () => {
+      if (i >= lines.length) { done(); return; }
+      log(lines[i++]);
+      setTimeout(tick, CFG.BOOT_FALLBACK_STEP);
+    };
+    tick();
+  }
+
+  function finish() {
+    if (finished) return;
+    finished = true;
+    clearTimeout(checkTimer);
+    clearTimeout(hardTimer);
+
+    ACOL.Runtime.booted = true;
+
+    const layer = U.$('bootLayer');
+    if (layer) {
+      layer.classList.add('fade');
+      setTimeout(() => {
+        layer.style.display = 'none';
+        if (onDone) onDone();
+      }, 620);
+    } else if (onDone) {
+      onDone();
+    }
+  }
+
+  function start(done) {
+    onDone = done;
+    finished = false;
+    fallbackRan = false;
+    ACOL.Runtime.booted = false;
+
+    const layer = U.$('bootLayer');
+    const vid = U.$('bootVideo');
+    if (!layer) { finish(); return; }
+
+    layer.style.display = 'flex';
+    layer.classList.add('show');
+    layer.classList.remove('fade');
+
+    const fallback = () => {
+      if (fallbackRan || finished) return;
+      fallbackRan = true;
+      clearTimeout(checkTimer);
+      try { if (vid) { vid.pause(); vid.removeAttribute('src'); } } catch (e) {}
+      if (vid) vid.style.display = 'none';
+      runFallback(() => setTimeout(finish, 420));
+    };
+
+    if (!vid) { fallback(); return; }
+
+    vid.style.display = 'block';
+    vid.muted = true;
+    vid.playsInline = true;
+    vid.autoplay = true;
+    vid.src = CFG.VIDEO_SRC;
+
+    const pr = vid.play();
+    if (pr && typeof pr.catch === 'function') pr.catch(() => {});
+
+    vid.addEventListener('error', fallback, { once: true });
+    vid.addEventListener('ended', finish, { once: true });
+
+    checkTimer = setTimeout(() => {
+      if (vid.readyState < 2 && !fallbackRan) fallback();
+    }, CFG.BOOT_VIDEO_WAIT);
+
+    hardTimer = setTimeout(() => { if (!finished) finish(); }, CFG.BOOT_HARD_TIMEOUT);
+  }
+
+  return { start };
+})();
+
+/* ============================================================
+ * 0036-JS · Pages 容器
+ * ============================================================ */
+ACOL.Pages = ACOL.Pages || {};
+
+/* ============================================================
+ * 0037-JS · Page01 用户选择
+ * ============================================================ */
+ACOL.Pages.P01 = (() => {
+  const CFG = ACOL.Config;
+  const U = ACOL.Utils;
+  const Accounts = ACOL.Accounts;
+  const Settings = ACOL.Settings;
+  const Avatar = ACOL.Avatar;
+  const Progress = ACOL.Progress;
+  const Router = ACOL.Router;
+
+  let selectedId = null;
+
+  let autoTimer = null;
+  let autoId = null;
+  let autoLeft = 0;
+  let autoToken = null;
+  let autoBlocked = false;
+
+  function init() {
+    U.$('btnCAN').addEventListener('click', () => {
+      blockAuto();
+      Router.nav('page02');
+    });
+    U.$('btnSIN').addEventListener('click', () => {
+      blockAuto();
+      doSignIn();
+    });
+  }
+
+  function render() {
+    const grid = U.$('acctGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    Accounts.all().forEach(acc => {
+      const isAuto = acc.id === autoId;
+      const tags = [acc.admin ? 'ADMINISTRATOR' : 'LOCAL ACCOUNT'];
+      if (acc.noPass) tags.push('NO PASS');
+
+      const right = isAuto
+        ? '<span class="acct-auto"><i class="fas fa-hourglass-half"></i><b>' +
+            autoLeft.toFixed(1) + 's</b></span>'
+        : '<i class="fas fa-arrow-right acct-go"></i>';
+
+      const card = U.el('div',
+        'acct-card' +
+          (acc.id === selectedId ? ' sel' : '') +
+          (isAuto ? ' auto' : ''),
+        '<div class="avatar" style="' + Avatar.style(acc) + '">' + Avatar.inner(acc) + '</div>' +
+        '<div class="acct-body">' +
+          '<div class="acct-name">' + U.esc(acc.name) + '</div>' +
+          '<div class="acct-sub">' + tags.join(' · ') + '</div>' +
+        '</div>' +
+        right
+      );
+
+      card.dataset.id = acc.id;
+      card.title = acc.name + (acc.admin ? '（管理员）' : '');
+      card.addEventListener('click', () => select(acc.id));
+      card.addEventListener('dblclick', () => {
+        select(acc.id);
+        doSignIn();
+      });
+      grid.appendChild(card);
+    });
+
+    if (selectedId && !Accounts.findById(selectedId)) selectedId = null;
+
+    const cnt = U.$('p01Count');
+    if (cnt) cnt.textContent = U.pad2(Accounts.count()) + ' / ' + U.pad2(CFG.MAX_ACCOUNTS);
+
+    updateHint();
+  }
+
+  function select(id) {
+    blockAuto();
+    selectedId = id;
+    U.qsa('#acctGrid .acct-card').forEach(c => {
+      c.classList.toggle('sel', c.dataset.id === id);
+    });
+    updateHint();
+  }
+
+  function updateHint() {
+    const hint = U.$('p01Hint');
+    if (!hint) return;
+    const acc = selectedId ? Accounts.findById(selectedId) : null;
+    hint.innerHTML = acc
+      ? '已选择 <b>' + U.esc(acc.name) + '</b>'
+      : '选择账户以继续';
+  }
+
+  function doSignIn() {
+    if (!selectedId) { U.toast('请先选择一个账户', 'err'); return; }
+    const acc = Accounts.findById(selectedId);
+    if (!acc) { U.toast('账户不存在', 'err'); return; }
+
+    if (Accounts.needPassword(acc)) {
+      ACOL.Pages.P04.prepare(acc);
+      Router.nav('page04');
+    } else {
+      U.toast('正在登录 ' + acc.name + ' …');
+      ACOL.Pages.P05.start(acc);
+    }
+  }
+
+  function paintAutoBadge() {
+    const grid = U.$('acctGrid');
+    if (!grid || !autoId) return;
+    const card = grid.querySelector('.acct-card[data-id="' + autoId + '"]');
+    if (!card) return;
+
+    card.classList.add('auto');
+    let badge = card.querySelector('.acct-auto');
+    if (!badge) {
+      const go = card.querySelector('.acct-go');
+      if (!go) return;
+      badge = document.createElement('span');
+      badge.className = 'acct-auto';
+      badge.innerHTML = '<i class="fas fa-hourglass-half"></i><b>' +
+        autoLeft.toFixed(1) + 's</b>';
+      go.replaceWith(badge);
+    } else {
+      const b = badge.querySelector('b');
+      if (b) b.textContent = autoLeft.toFixed(1) + 's';
+    }
+  }
+
+  function armAutoLogin() {
+    cancelAutoLogin();
+
+    if (!ACOL.Runtime.booted) return;
+    if (autoBlocked) return;
+
+    const s = Settings.s;
+    if (!s.autoLogin) return;
+
+    const acc = Accounts.findById(s.autoLoginUser);
+    if (!acc) return;
+    if (Accounts.needPassword(acc)) return;
+
+    const total = CFG.AUTO_LOGIN_DELAY;
+    autoId = acc.id;
+    autoLeft = total / 1000;
+
+    paintAutoBadge();
+    autoToken = Progress.start();
+    U.toast((total / 1000) + ' 秒后自动登录 ' + acc.name);
+
+    let elapsed = 0;
+    autoTimer = setInterval(() => {
+      elapsed += 100;
+      autoLeft = Math.max(0, (total - elapsed) / 1000);
+      Progress.tick(autoToken, Math.min(99, elapsed / total * 100));
+      paintAutoBadge();
+
+      if (elapsed >= total) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        const tk = autoToken;
+        autoToken = null;
+        autoId = null;
+        autoLeft = 0;
+        Progress.finish(tk);
+
+        const a = Accounts.findById(acc.id);
+        if (a && Router.getCurrent() === 'page01' && !Router.isNavigating()) {
+          ACOL.Pages.P05.start(a);
+        }
+      }
+    }, 100);
+  }
+
+  function cancelAutoLogin() {
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+
+    if (autoToken !== null) {
+      Progress.cancel(autoToken);
+      autoToken = null;
+    }
+
+    if (autoId) {
+      const grid = U.$('acctGrid');
+      if (grid) {
+        const card = grid.querySelector('.acct-card[data-id="' + autoId + '"]');
+        if (card) {
+          card.classList.remove('auto');
+          const badge = card.querySelector('.acct-auto');
+          if (badge) {
+            const i = document.createElement('i');
+            i.className = 'fas fa-arrow-right acct-go';
+            badge.replaceWith(i);
+          }
+        }
+      }
+      autoId = null;
+      autoLeft = 0;
+    }
+  }
+
+  function blockAuto() {
+    autoBlocked = true;
+    cancelAutoLogin();
+  }
+
+  return {
+    init, render, armAutoLogin, cancelAutoLogin, blockAuto,
+    doSignIn
+  };
+})();
+
+/* ============================================================
+ * 0038-JS · Page02 创建账户
+ * ============================================================ */
+ACOL.Pages.P02 = (() => {
+  const U = ACOL.Utils;
+  const Accounts = ACOL.Accounts;
+  const Router = ACOL.Router;
+
+  function init() {
+    const name = U.$('regName');
+    const p1 = U.$('regPass');
+    const p2 = U.$('regPass2');
+    if (!name) return;
+
+    [name, p1, p2].forEach(inp => {
+      inp.addEventListener('input', () => {
+        const pos = inp.selectionStart;
+        const clean = U.sanitizeAlnum(inp.value);
+        if (clean !== inp.value) {
+          inp.value = clean;
+          try { inp.setSelectionRange(pos, pos); } catch (e) {}
+        }
+        inp.classList.remove('err');
+      });
+    });
+
+    name.addEventListener('keydown', e => { if (e.key === 'Enter') p1.focus(); });
+    p1.addEventListener('keydown', e => { if (e.key === 'Enter') p2.focus(); });
+    p2.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+
+    U.$('btnRegCancel').addEventListener('click', () => { reset(); Router.back(); });
+    U.$('btnRegSubmit').addEventListener('click', submit);
+  }
+
+  function reset() {
+    ['regName', 'regPass', 'regPass2'].forEach(k => {
+      const inp = U.$(k);
+      if (inp) { inp.value = ''; inp.classList.remove('err'); }
+    });
+  }
+
+  function submit() {
+    const nameEl = U.$('regName');
+    const p1El = U.$('regPass');
+    const p2El = U.$('regPass2');
+
+    const name = nameEl.value.trim();
+    const p1 = p1El.value;
+    const p2 = p2El.value;
+
+    if (!name) { nameEl.classList.add('err'); U.toast('请输入使用者名称', 'err'); return; }
+    if (Accounts.findByName(name)) {
+      nameEl.classList.add('err'); U.toast('该使用者名称已存在', 'err'); return;
+    }
+    if (!Accounts.canCreate()) { U.toast('账户数量已达上限（共 4 个）', 'err'); return; }
+    if (p1 || p2) {
+      if (p1 !== p2) {
+        p2El.classList.add('err'); U.toast('两次输入的密码不一致', 'err'); return;
+      }
+    }
+
+    const res = Accounts.create(name, p1);
+    if (!res.ok) { U.toast(res.msg, 'err'); return; }
+
+    reset();
+    U.toast('账户创建成功');
+    ACOL.Pages.P05.start(res.account);
+  }
+
+  return { init, reset };
+})();
+
+/* ============================================================
+ * 0039-JS · Page04 登录
+ * ============================================================ */
+ACOL.Pages.P04 = (() => {
+  const U = ACOL.Utils;
+  const Accounts = ACOL.Accounts;
+  const Router = ACOL.Router;
+
+  function init() {
+    const name = U.$('loginName');
+    const pass = U.$('loginPass');
+    if (!name) return;
+
+    [name, pass].forEach(inp => {
+      inp.addEventListener('input', () => {
+        const pos = inp.selectionStart;
+        const clean = U.sanitizeAlnum(inp.value);
+        if (clean !== inp.value) {
+          inp.value = clean;
+          try { inp.setSelectionRange(pos, pos); } catch (e) {}
+        }
+        inp.classList.remove('err');
+      });
+    });
+
+    name.addEventListener('keydown', e => { if (e.key === 'Enter') pass.focus(); });
+    pass.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+
+    U.$('btnLoginCancel').addEventListener('click', () => { reset(); Router.back(); });
+    U.$('btnLoginSubmit').addEventListener('click', submit);
+  }
+
+  function prepare(acc) {
+    const sub = U.$('p04Sub');
+    if (sub) {
+      sub.innerHTML = '<i class="fas fa-angle-right"></i>正在登录<br>' + U.esc(acc.name);
+    }
+    reset();
+    setTimeout(() => { const n = U.$('loginName'); if (n) n.focus(); }, 140);
+  }
+
+  function reset() {
+    ['loginName', 'loginPass'].forEach(k => {
+      const inp = U.$(k);
+      if (inp) { inp.value = ''; inp.classList.remove('err'); }
+    });
+  }
+
+  function submit() {
+    const nameEl = U.$('loginName');
+    const passEl = U.$('loginPass');
+    const name = nameEl.value.trim();
+    const pass = passEl.value;
+
+    if (!name) { nameEl.classList.add('err'); U.toast('请输入使用者名称', 'err'); return; }
+    if (!pass) { passEl.classList.add('err'); U.toast('请输入密码', 'err'); return; }
+
+    const res = Accounts.verify(name, pass);
+    if (!res.ok) {
+      if (res.msg.indexOf('密码') >= 0) passEl.classList.add('err');
+      else nameEl.classList.add('err');
+      U.toast(res.msg, 'err');
+      return;
+    }
+    reset();
+    ACOL.Pages.P05.start(res.account);
+  }
+
+  return { init, prepare, reset };
+})();
+
+/* ============================================================
+ * 0040-JS · Page05 系统选择
+ * ============================================================ */
+ACOL.Pages.P05 = (() => {
+  const CFG = ACOL.Config;
+  const U = ACOL.Utils;
+  const Accounts = ACOL.Accounts;
+  const Settings = ACOL.Settings;
+  const Avatar = ACOL.Avatar;
+  const Progress = ACOL.Progress;
+  const Router = ACOL.Router;
+
+  let timer = null;
+  let token = null;
+  let busy = false;
+  let pending = null;
+  let autoBlocked = false;
+
+  function init() {
+    const box = U.$('p05Choices');
+    if (box) {
+      U.qsa('.p05-choice', box).forEach(btn => {
+        btn.addEventListener('click', () => onChoice(btn.dataset.v));
+      });
+    }
+    const back = U.$('p05Back');
+    if (back) back.addEventListener('click', backToP01);
+  }
+
+  function stopTimer() {
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  function markChoice(v) {
+    const box = U.$('p05Choices');
+    if (!box) return;
+    U.qsa('.p05-choice', box).forEach(b => {
+      b.classList.toggle('on', b.dataset.v === v);
+    });
+  }
+
+  function setCount(txt) {
+    const c = U.$('p05Count');
+    if (c) c.textContent = txt;
+  }
+
+  function start(acc) {
+    stopTimer();
+    if (token !== null) { Progress.cancel(token); token = null; }
+    busy = false;
+    pending = null;
+
+    ACOL.Pages.P01.cancelAutoLogin();
+    Accounts.setLastUser(acc.name);
+
+    const avatar = U.$('p05Avatar');
+    const title = U.$('p05Title');
+    const sub = U.$('p05Sub');
+
+    if (avatar) {
+      avatar.innerHTML = Avatar.inner(acc);
+      avatar.style.background = Avatar.bg(Avatar.norm(acc).gi);
+    }
+    if (title) title.textContent = acc.name;
+    if (sub) sub.textContent = '选择要进入的系统';
+
+    const target = (Settings.s.autoEnter === 'CUI4') ? 'CUI4' : 'CUI5-OS';
+    markChoice(target);
+
+    Router.nav('page05', () => beginCountdown(target));
+  }
+
+  function beginCountdown(target) {
+    stopTimer();
+    if (token !== null) { Progress.cancel(token); token = null; }
+
+    if (!ACOL.Runtime.booted) return;
+
+    if (autoBlocked) {
+      pending = target;
+      markChoice(target);
+      setCount('已选择 ' + target + ' · 点击进入');
+      return;
+    }
+
+    const total = CFG.P05_COUNTDOWN * 1000;
+    let elapsed = 0;
+    let left = CFG.P05_COUNTDOWN;
+
+    token = Progress.start();
+    setCount(left.toFixed(1) + ' 秒后自动进入 ' + target);
+
+    timer = setInterval(() => {
+      elapsed += 100;
+      left = Math.max(0, (total - elapsed) / 1000);
+
+      Progress.tick(token, Math.min(99, elapsed / total * 100));
+      setCount(left.toFixed(1) + ' 秒后自动进入 ' + target);
+
+      if (elapsed >= total) {
+        stopTimer();
+        enter(target);
+      }
+    }, 100);
+  }
+
+  function onChoice(v) {
+    if (busy) return;
+
+    autoBlocked = true;
+
+    if (pending === v) { enter(v); return; }
+
+    pending = v;
+    stopTimer();
+    if (token !== null) { Progress.cancel(token); token = null; }
+    markChoice(v);
+    setCount('已选择 ' + v + ' · 再次点击进入');
+  }
+
+  function backToP01() {
+    if (busy) return;
+    busy = true;
+
+    autoBlocked = true;
+    stopTimer();
+    if (token !== null) { Progress.cancel(token); token = null; }
+
+    ACOL.Pages.P01.blockAuto();
+    Router.nav('page01', () => { busy = false; });
+    setTimeout(() => { busy = false; }, CFG.PAGE_NAV_DELAY + 200);
+  }
+
+  function enter(v) {
+    if (busy) return;
+    busy = true;
+
+    autoBlocked = true;
+    stopTimer();
+    if (token !== null) { Progress.cancel(token); token = null; }
+
+    const target = (v === 'CUI4') ? 'CUI4' : 'CUI5-OS';
+    const file = target === 'CUI4' ? 'CUI4.html' : 'CUI5-OS.html';
+
+    setCount('正在启动 ' + target + ' …');
+    const tk = Progress.start();
+
+    setTimeout(() => {
+      Progress.finish(tk);
+      setTimeout(() => {
+        try { location.href = file; } catch (e) {}
+      }, 140);
+    }, CFG.PAGE_NAV_DELAY);
+  }
+
+  return { init, start, stop: stopTimer };
+})();
+
+/* ============================================================
+ * 0041-JS · UserManage 用户管理
+ * ============================================================ */
+ACOL.UserManage = (() => {
+  const U = ACOL.Utils;
+  const Store = ACOL.Store;
+  const Accounts = ACOL.Accounts;
+  const Avatar = ACOL.Avatar;
+
+  let openId = null;
+
+  function render() {
+    const box = U.$('userManageList');
+    if (!box) return;
+    box.innerHTML = '';
+
+    const list = Accounts.all();
+    if (!list.length) {
+      box.innerHTML = '<div class="set-empty">暂无账户</div>';
+      return;
+    }
+
+    list.forEach(acc => {
+      const row = U.el('div', 'um-row', [
+        '<div class="um-avatar" style="' + Avatar.style(acc) + '">' + Avatar.inner(acc) + '</div>',
+        '<div class="um-name"><span>' + U.esc(acc.name) + '</span>' +
+          (acc.admin ? '<span class="um-tag">管理员</span>' : '') + '</div>',
+        '<i class="fas fa-pen um-edit"></i>'
+      ].join(''));
+
+      row.addEventListener('click', () => {
+        openId = (openId === acc.id) ? null : acc.id;
+        render();
+      });
+      box.appendChild(row);
+
+      if (openId === acc.id) box.appendChild(buildEditor(acc));
+    });
+  }
+
+  function buildEditor(acc) {
+    const cur = Avatar.norm(acc);
+    const wrap = U.el('div', 'um-editor');
+
+    const icons = U.el('div', 'um-icons');
+    Avatar.ICONS.forEach(icon => {
+      const b = U.el('div', 'um-icon' + (icon === cur.icon ? ' on' : ''),
+        '<i class="fas ' + icon + '"></i>');
+      b.title = icon;
+      b.addEventListener('click', () => {
+        acc.avatar = { icon: icon, gi: cur.gi };
+        Store.save();
+        openId = acc.id;
+        render();
+        ACOL.Pages.P01.render();
+      });
+      icons.appendChild(b);
+    });
+    wrap.appendChild(icons);
+
+    const grads = U.el('div', 'um-grads');
+    Avatar.GRADS.forEach((g, i) => {
+      const b = U.el('div', 'um-grad' + (i === cur.gi ? ' on' : ''));
+      b.style.background = 'linear-gradient(135deg,' + g[0] + ',' + g[1] + ')';
+      b.addEventListener('click', () => {
+        acc.avatar = { icon: cur.icon, gi: i };
+        Store.save();
+        openId = acc.id;
+        render();
+        ACOL.Pages.P01.render();
+      });
+      grads.appendChild(b);
+    });
+    wrap.appendChild(grads);
+
+    return wrap;
+  }
+
+  return { render };
+})();
+
+/* ============================================================
+ * 0042-JS · SettingsPanel 设置面板
+ * ============================================================ */
+ACOL.SettingsPanel = (() => {
+  const CFG = ACOL.Config;
+  const U = ACOL.Utils;
+  const Accounts = ACOL.Accounts;
+  const Settings = ACOL.Settings;
+  const Avatar = ACOL.Avatar;
+  const UserManage = ACOL.UserManage;
+
+  let opened = false;
+  let pendingNoPass = null;
+
+  function init() {
+    U.$('setClose').addEventListener('click', hide);
+    U.$('settingsFab').addEventListener('click', e => {
+      e.stopPropagation();
+      toggle();
+    });
+
+    const overlay = U.$('settingsOverlay');
+    if (overlay) {
+      overlay.addEventListener('click', e => {
+        if (e.target === overlay) hide();
+      });
+    }
+
+    U.$('swAutoLogin').addEventListener('click', () => {
+      const s = Settings.s;
+      const next = !s.autoLogin;
+      Settings.set('autoLogin', next);
+
+      if (next) {
+        const list = Accounts.eligible();
+        if (!list.length) {
+          U.toast('没有可自动登录的账户', 'err');
+        } else if (!list.some(a => a.id === s.autoLoginUser)) {
+          Settings.set('autoLoginUser', list[0].id);
+        }
+      }
+      renderAutoLogin();
+    });
+
+    U.$('segAutoEnter').addEventListener('click', e => {
+      const sp = e.target.closest('span');
+      if (!sp) return;
+      Settings.set('autoEnter', sp.dataset.v);
+      renderAutoEnter();
+      U.toast('自动进入：' + sp.dataset.v);
+    });
+
+    U.$('segWinSize').addEventListener('click', e => {
+      const sp = e.target.closest('span');
+      if (!sp) return;
+      Settings.set('windowSize', sp.dataset.v);
+      renderWinSize();
+      U.toast('窗口大小：' + CFG.ZOOM_LABEL[sp.dataset.v]);
+    });
+
+    ACOL.Bus.on('accounts:changed', () => {
+      if (opened) { UserManage.render(); renderNoPassList(); renderAutoLogin(); }
+    });
+  }
+
+  function show() {
+    if (opened) return;
+    opened = true;
+    render();
+
+    const overlay = U.$('settingsOverlay');
+    const panel = U.$('settingsPanel');
+    if (overlay) overlay.classList.add('show');
+    if (panel) {
+      panel.classList.add('show');
+      const body = panel.querySelector('.set-body');
+      if (body) body.scrollTop = 0;
+    }
+  }
+
+  function hide() {
+    if (!opened) return;
+    opened = false;
+    pendingNoPass = null;
+
+    const overlay = U.$('settingsOverlay');
+    const panel = U.$('settingsPanel');
+    if (panel) panel.classList.remove('show');
+    if (overlay) {
+      setTimeout(() => { if (!opened) overlay.classList.remove('show'); }, 220);
+    }
+  }
+
+  function toggle() { opened ? hide() : show(); }
+  const isOpen = () => opened;
+
+  function render() {
+    UserManage.render();
+    renderNoPassList();
+    renderAutoLogin();
+    renderAutoEnter();
+    renderWinSize();
+  }
+
+  function renderNoPassList() {
+    const box = U.$('noPassList');
+    if (!box) return;
+    box.innerHTML = '';
+
+    Accounts.all().forEach(acc => {
+      const row = U.el('div', 'np-row', [
+        '<div class="np-avatar" style="' + Avatar.style(acc) + '">' + Avatar.inner(acc) + '</div>',
+        '<div class="np-name">' + U.esc(acc.name) + '</div>',
+        '<div class="switch' + (acc.noPass ? ' on' : '') + '"></div>'
+      ].join(''));
+      row.querySelector('.switch').addEventListener('click', () => onNoPassToggle(acc));
+      box.appendChild(row);
+
+      if (pendingNoPass === acc.id) {
+        const wrap = U.el('div', 'np-pass',
+          '<input type="password" maxlength="' + CFG.PASS_MAX + '" placeholder="Enter Your Password" autocomplete="off">' +
+          '<button class="btn primary small">确认</button>');
+
+        const inp = wrap.querySelector('input');
+        const btn = wrap.querySelector('button');
+
+        const confirm = () => {
+          if (!inp.value) { U.toast('请输入密码', 'err'); return; }
+          if (!Accounts.checkPass(acc.id, inp.value)) {
+            U.toast('密码错误', 'err');
+            inp.value = '';
+            inp.focus();
+            return;
+          }
+          Accounts.setNoPass(acc.id, true);
+          pendingNoPass = null;
+          U.toast(acc.name + ' 已开启登录无需密码');
+          render();
+          renderAutoLogin();
+        };
+
+        btn.addEventListener('click', confirm);
+        inp.addEventListener('keydown', e => {
+          const clean = U.sanitizeAlnum(inp.value);
+          if (clean !== inp.value) inp.value = clean;
+          if (e.key === 'Enter') confirm();
+        });
+        inp.addEventListener('input', () => {
+          const clean = U.sanitizeAlnum(inp.value);
+          if (clean !== inp.value) inp.value = clean;
+        });
+
+        box.appendChild(wrap);
+        setTimeout(() => { try { inp.focus(); } catch (e) {} }, 60);
+      }
+    });
+  }
+
+  function onNoPassToggle(acc) {
+    if (acc.noPass) {
+      Accounts.setNoPass(acc.id, false);
+      pendingNoPass = null;
+      U.toast('已关闭：' + acc.name + ' 登录无需密码');
+      renderNoPassList();
+      renderAutoLogin();
+      return;
+    }
+
+    if (!acc.pass) {
+      Accounts.setNoPass(acc.id, true);
+      U.toast('该账户无密码，已开启');
+      renderNoPassList();
+      renderAutoLogin();
+      return;
+    }
+
+    pendingNoPass = (pendingNoPass === acc.id) ? null : acc.id;
+    renderNoPassList();
+  }
+
+  function renderAutoLogin() {
+    const sw = U.$('swAutoLogin');
+    const expand = U.$('autoLoginExpand');
+    const box = U.$('autoLoginSelect');
+    const s = Settings.s;
+
+    if (sw) sw.classList.toggle('on', !!s.autoLogin);
+    if (expand) expand.classList.toggle('open', !!s.autoLogin);
+    if (!box) return;
+
+    box.innerHTML = '';
+    if (!s.autoLogin) return;
+
+    const list = Accounts.eligible();
+    if (!list.length) {
+      box.innerHTML = '<div class="set-empty">暂无可自动登录的账户<br><span>（需无密码或已开启登录无需密码）</span></div>';
+      return;
+    }
+
+    let cur = s.autoLoginUser;
+    if (!list.some(a => a.id === cur)) {
+      cur = list[0].id;
+      Settings.set('autoLoginUser', cur);
+    }
+
+    list.forEach(acc => {
+      const item = U.el('div', 'al-item' + (acc.id === cur ? ' on' : ''), [
+        '<div class="al-avatar" style="' + Avatar.style(acc) + '">' + Avatar.inner(acc) + '</div>',
+        '<div class="al-name">' + U.esc(acc.name) + '</div>',
+        '<i class="fas fa-check al-check"></i>'
+      ].join(''));
+      item.addEventListener('click', () => {
+        Settings.set('autoLoginUser', acc.id);
+        renderAutoLogin();
+      });
+      box.appendChild(item);
+    });
+  }
+
+  function renderAutoEnter() {
+    const box = U.$('segAutoEnter');
+    if (!box) return;
+    const cur = Settings.s.autoEnter || 'CUI5-OS';
+    U.qsa('span', box).forEach(sp => {
+      sp.classList.toggle('on', sp.dataset.v === cur);
+    });
+  }
+
+  function renderWinSize() {
+    const box = U.$('segWinSize');
+    if (!box) return;
+    const cur = Settings.s.windowSize || 'default';
+    U.qsa('span', box).forEach(sp => {
+      sp.classList.toggle('on', sp.dataset.v === cur);
+    });
+  }
+
+  return { init, show, hide, toggle, isOpen };
+})();
+
+/* ============================================================
+ * 0043-JS · Gesture 手势快捷键
+ * ============================================================ */
+ACOL.Gesture = (() => {
+  const Settings = ACOL.Settings;
+  const Router = ACOL.Router;
+  const SettingsPanel = ACOL.SettingsPanel;
+
+  let tStartDist = 0;
+  let tActive = false;
+  let tFired = false;
+
+  function dist(a, b) {
+    const dx = a.clientX - b.clientX;
+    const dy = a.clientY - b.clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  function openPanel() {
+    if (SettingsPanel.isOpen()) return;
+    SettingsPanel.show();
+  }
+
+  function initTouch() {
+    document.addEventListener('touchstart', e => {
+      if (e.touches.length === 2) {
+        tActive = true;
+        tFired = false;
+        tStartDist = dist(e.touches[0], e.touches[1]);
+      } else {
+        tActive = false;
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchmove', e => {
+      if (!tActive || tFired || e.touches.length !== 2) return;
+      if (tStartDist < 24) return;
+      const d = dist(e.touches[0], e.touches[1]);
+      if (d / tStartDist > 1.45) {
+        tFired = true;
+        openPanel();
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchend', e => {
+      if (e.touches.length < 2) tActive = false;
+    }, { passive: true });
+
+    document.addEventListener('touchcancel', () => { tActive = false; }, { passive: true });
+  }
+
+  function initWheel() {
+    let acc = 0;
+    document.addEventListener('wheel', e => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      acc += -e.deltaY;
+      if (acc > 140) { acc = 0; openPanel(); return; }
+      if (acc < -140) acc = 0;
+    }, { passive: false });
+  }
+
+  function initKeys() {
+    document.addEventListener('keydown', e => {
+      const inInput = e.target.matches('input,textarea,select,[contenteditable]');
+
+      if (e.key === 'Escape') {
+        if (SettingsPanel.isOpen()) { SettingsPanel.hide(); return; }
+        if (inInput) { e.target.blur(); return; }
+        Router.back();
+        return;
+      }
+
+      if (e.key === 'Backspace') {
+        if (inInput) return;
+        e.preventDefault();
+        if (SettingsPanel.isOpen()) { SettingsPanel.hide(); return; }
+        Router.back();
+        return;
+      }
+
+      const ctrl = e.ctrlKey || e.metaKey;
+      if (ctrl && (e.key === '+' || e.key === '=')) {
+        e.preventDefault();
+        Settings.zoomIn();
+      } else if (ctrl && e.key === '-') {
+        e.preventDefault();
+        Settings.zoomOut();
+      }
+    });
+  }
+
+  function init() {
+    initTouch();
+    initWheel();
+    initKeys();
+  }
+
+  return { init };
+})();
+
+/* ============================================================
+ * 0044-JS · App 应用装配
+ * ============================================================ */
+ACOL.App = (() => {
+  const Router = ACOL.Router;
+  const Pages = ACOL.Pages;
+  const Fit = ACOL.Fit;
+
+  function bindRoutes() {
+    Router.onEnter('page01', () => {
+      Pages.P01.render();
+      Pages.P01.armAutoLogin();
+    });
+
+    Router.onEnter('page02', () => Pages.P02.reset());
+    Router.onEnter('page04', () => {});
+    Router.onEnter('page05', () => {});
+  }
+
+  function init() {
+    Fit.init();
+
+    Pages.P01.init();
+    Pages.P02.init();
+    Pages.P04.init();
+    Pages.P05.init();
+    ACOL.SettingsPanel.init();
+    ACOL.Gesture.init();
+
+    bindRoutes();
+
+    ACOL.Boot.start(() => {
+      Router.go('page01');
+    });
+  }
+
+  return { init };
+})();
+
+/* ============================================================
+ * 0045-JS · Bootstrap 引导
+ * ============================================================ */
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', ACOL.App.init);
+} else {
+  ACOL.App.init();
+}
+</script>
+</body>
+</html>
