@@ -1,7 +1,10 @@
 // 1. 升级版本号，让浏览器强制更新新的 SW
-const CACHE_NAME = 'site-cache-v2'; 
+const CACHE_NAME = 'site-cache-v3'; 
 
-// 2. 补全截图里的核心文件（建议把常用的 HTML 和核心文件放进来）
+// 2. 设置缓存大小限制：64MB (64 * 1024 * 1024 字节)
+const MAX_CACHE_SIZE = 64 * 1024 * 1024;
+
+// 核心资产列表（这些文件即使超出限制也不会被清理）
 const ASSETS = [
   './',
   './index.html',
@@ -42,28 +45,75 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// 核心功能：清理超出的缓存空间
+async function trimCache() {
+  // 防止并发执行清理任务
+  if (self.isTrimming) return;
+  self.isTrimming = true;
+
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    const requests = await cache.keys();
+    
+    let totalSize = 0;
+    const requestSizes = new Map();
+
+    // 1. 计算当前缓存的总大小 (通过读取 headers 中的 content-length)
+    for (let req of requests) {
+      const response = await cache.match(req);
+      if (response) {
+        // 尝试获取文件大小，如果拿不到（比如跨域或没这个头），估算为 50KB
+        const length = parseInt(response.headers.get('content-length'), 10) || 50 * 1024; 
+        totalSize += length;
+        requestSizes.set(req, length);
+      }
+    }
+
+    console.log(`[SW] 当前缓存大小: ${(totalSize / 1024 / 1024).toFixed(2)} MB`);
+
+    // 2. 如果超过 64MB，开始清理
+    if (totalSize > MAX_CACHE_SIZE) {
+      console.warn(`[SW] 缓存已超过 64MB 限制，开始清理早期音频文件...`);
+      
+      // 获取核心文件的完整 URL 用于比对，防止误删
+      const CORE_URLS = ASSETS.map(a => new URL(a, self.location.href).href);
+
+      // 遍历缓存（Cache API 默认按插入顺序返回，最早的排在最前）
+      for (let req of requests) {
+        // 降到了 90% (约 57.6MB) 就停止清理，保留一定的缓冲空间
+        if (totalSize <= MAX_CACHE_SIZE * 0.9) break; 
+
+        // 如果这个文件不在核心资产列表中（通常是 .wav），就删除它
+        if (!CORE_URLS.includes(req.url)) {
+          const size = requestSizes.get(req) || 0;
+          await cache.delete(req);
+          totalSize -= size;
+          console.log(`[SW] 已清理旧缓存: ${req.url.split('/').pop()}`);
+        }
+      }
+    }
+  } catch (error) {
+    console.error('[SW] 清理缓存出错:', error);
+  } finally {
+    self.isTrimming = false;
+  }
+}
+
 // 拦截请求
 self.addEventListener('fetch', (event) => {
-  // 只处理 GET 请求
   if (event.request.method !== 'GET') return;
 
-  // 1. 处理页面跳转 (HTML)
+  // 1. 处理页面跳转 (HTML) - 缓存优先，后台更新
   if (event.request.mode === 'navigate') {
     event.respondWith(
       caches.match(event.request).then((cachedResponse) => {
-        // 核心改变：如果有缓存，直接秒开（内存级体验）
-        // 同时发起网络请求在后台更新缓存（Stale-While-Revalidate）
         const fetchPromise = fetch(event.request).then((networkResponse) => {
           caches.open(CACHE_NAME).then((cache) => {
             cache.put(event.request, networkResponse.clone());
           });
           return networkResponse;
-        }).catch(() => {
-          // 网络彻底断了，且没有缓存，才返回离线页
-          return caches.match('./offline.html');
-        });
+        }).catch(() => caches.match('./offline.html'));
 
-        // 如果有缓存直接返回缓存，否则等网络请求
         return cachedResponse || fetchPromise;
       })
     );
@@ -73,19 +123,20 @@ self.addEventListener('fetch', (event) => {
   // 2. 处理其他资源（字体、图标、CSS、JS、音频等）
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
-      // 缓存优先（适合不经常变的资源）
       if (cachedResponse) {
-        // 顺便在后台更新一下缓存
+        // 有缓存直接返回，并在后台静默更新
         fetch(event.request).then((networkResponse) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, networkResponse));
         }).catch(() => {});
         return cachedResponse;
       }
       
-      // 如果没缓存，去网络拿，拿到了顺手存进缓存（比如 .wav 音频文件）
+      // 没缓存，去网络拿，拿到了顺手存进缓存
       return fetch(event.request).then((networkResponse) => {
         return caches.open(CACHE_NAME).then((cache) => {
           cache.put(event.request, networkResponse.clone());
+          // 👉 重点：每次存入新文件（比如新听了段音频）后，触发空间检查
+          trimCache(); 
           return networkResponse;
         });
       }).catch(() => {
